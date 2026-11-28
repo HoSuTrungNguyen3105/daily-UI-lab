@@ -77,6 +77,7 @@ export default function Automation() {
         <ul className="muted">
           <li>Lưu Google Doc khi AI tạo xong: <code>{webhookUrl(s.settings, WEBHOOK_SAVE_DOC)}</code></li>
           <li>Đẩy GitHub main + deploy khi bạn duyệt: <code>{webhookUrl(s.settings, WEBHOOK_APPROVE)}</code></li>
+          <li>Tự tạo ngẫu hứng mỗi đêm <strong>00:00</strong>: workflow <code>nightly-idea-generator</code> (không qua webhook — Schedule Trigger trong n8n, sinh 1–2 component, lưu Google Doc và gửi báo cáo về Gmail của bạn).</li>
         </ul>
         <p className="muted">Google Doc đích: {s.settings.googleDocId ? <code>{s.settings.googleDocId}</code> : 'chưa nhập ID — vào Cài đặt để nhập, hoặc để trống thì workflow n8n sẽ tự tạo Doc mới cho mỗi component.'}<br />
         GitHub đích: <code>{s.settings.githubRepo}@{s.settings.githubBranch}</code> · Tự đẩy khi duyệt: {s.settings.autoPushOnApprove ? 'bật' : 'tắt'}</p>
