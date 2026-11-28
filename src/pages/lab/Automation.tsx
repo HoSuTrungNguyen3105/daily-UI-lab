@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { EmptyState } from '../../components/lab/ui';
+import { fetchAutomationStatus, triggerRemoteGeneration, type AutomationStatus } from '../../lib/lab/api';
+import { generateFromIdea, ideaRecord, planIdea } from '../../lib/lab/generator';
+import { addAutomationLog, addGenerated, addIdea, addJob, allComponents, updateSettings, useLabState, uid } from '../../lib/lab/store';
+
+export default function Automation() {
+  const s = useLabState();
+  const [status, setStatus] = useState<AutomationStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const generated = allComponents(s).filter((c) => c.source === 'generated');
+  const succeeded = s.jobs.filter((j) => j.status === 'succeeded').length;
+  const failed = s.jobs.filter((j) => j.status === 'failed').length;
+  const lastLog = s.automationLogs[0];
+
+  const check = async () => {
+    setChecking(true);
+    const st = await fetchAutomationStatus(s.settings.apiBaseUrl);
+    setStatus(st); setChecking(false);
+    addAutomationLog({ id: uid('log'), status: st.connected ? 'success' : 'info', message: `Kiểm tra kết nối: ${st.detail}`, startedAt: new Date().toISOString() });
+  };
+  useEffect(() => { void check(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.settings.apiBaseUrl]);
+
+  const trigger = async () => {
+    if (s.settings.apiBaseUrl) {
+      const r = await triggerRemoteGeneration(s.settings.apiBaseUrl);
+      addAutomationLog({ id: uid('log'), status: r.ok ? 'success' : 'failed', message: `Kích hoạt từ xa: ${r.detail}`, startedAt: new Date().toISOString() });
+      setMsg(r.detail);
+      return;
+    }
+    // No backend configured: run the daily pipeline locally, labelled honestly.
+    const jobId = uid('gen');
+    addJob({ id: jobId, generationType: 'automation', prompt: 'Tạo hằng ngày (kích hoạt thủ công, chạy cục bộ)', status: 'running', model: s.settings.model, startedAt: new Date().toISOString() });
+    const existing = [...allComponents(s).map((c) => c.name), ...s.ideas.map((i) => i.title)];
+    const idea = planIdea(existing);
+    const { component, validation } = generateFromIdea(idea, 'daily', s.settings.model);
+    addIdea(ideaRecord(idea, 'used'));
+    const final = s.settings.autoPublish && validation.ok ? { ...component, status: 'published' as const, publishedAt: new Date().toISOString() } : component;
+    addGenerated(final);
+    addAutomationLog({ id: uid('log'), generationId: jobId, status: validation.ok ? 'success' : 'failed', message: `Chạy cục bộ: tạo “${component.name}” — ${validation.summary}`, startedAt: new Date().toISOString(), completedAt: new Date().toISOString() });
+    setMsg(validation.ok ? `Đã tạo “${component.name}” bằng pipeline cục bộ (chưa qua n8n vì backend chưa kết nối).` : `Lượt tạo thất bại: ${validation.summary}`);
+  };
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h1>Trung tâm tự động hóa</h1>
+        <p className="muted">Quản lý workflow n8n tạo component mỗi ngày: Schedule → Lên ý tưởng → Chống trùng → Tạo mã → Kiểm tra → Lưu → Thông báo. Trang này chỉ hiển thị số liệu thật lấy từ backend hoặc từ các lượt chạy cục bộ đã ghi log.</p>
+      </header>
+
+      <section className="panel">
+        <h2>Kết nối n8n / backend</h2>
+        {checking && !status ? <p className="muted">Đang kiểm tra…</p> : status && (
+          <>
+            <p><span className={`badge ${status.connected ? 'job-succeeded' : 'job-failed'}`}>{status.connected ? 'Đã kết nối' : 'Chưa kết nối'}</span></p>
+            <p className="muted">{status.detail}</p>
+            {status.connected && (
+              <dl className="auto-dl">
+                <dt>Trạng thái workflow</dt><dd>{status.workflowStatus ?? '—'}</dd>
+                <dt>Lượt chạy gần nhất</dt><dd>{status.lastExecution ?? '—'}</dd>
+                <dt>Lượt chạy kế tiếp</dt><dd>{status.nextExecution ?? '—'}</dd>
+              </dl>
+            )}
+            <button className="btn btn--ghost" onClick={check} disabled={checking}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Cấu hình tạo hằng ngày</h2>
+        <label className="switch-row">
+          <input type="checkbox" checked={s.settings.dailyEnabled} onChange={(e) => updateSettings({ dailyEnabled: e.target.checked })} />
+          Bật tạo component tự động mỗi ngày {s.settings.apiBaseUrl ? '(áp dụng trên workflow n8n khi backend đồng bộ cài đặt)' : '(lưu cài đặt tại đây; có hiệu lực khi workflow n8n được kết nối)'}
+        </label>
+        <label className="field">Giờ chạy hằng ngày
+          <input type="time" value={s.settings.schedule} onChange={(e) => updateSettings({ schedule: e.target.value })} />
+        </label>
+        <label className="switch-row">
+          <input type="checkbox" checked={s.settings.autoPublish} onChange={(e) => updateSettings({ autoPublish: e.target.checked })} />
+          Tự xuất bản khi đạt mọi kiểm tra (mặc định tắt — luôn qua bước duyệt thủ công)
+        </label>
+        <div className="gen-form__actions">
+          <button className="btn" onClick={trigger}>Kích hoạt tạo ngay</button>
+        </div>
+        {msg && <p className="notice notice--ok">{msg}</p>}
+      </section>
+
+      <section className="stats-row">
+        <div className="stat"><strong>{generated.length}</strong><span>Tổng component từ pipeline</span></div>
+        <div className="stat"><strong>{succeeded}</strong><span>Lượt tạo thành công</span></div>
+        <div className="stat"><strong>{failed}</strong><span>Lượt tạo thất bại</span></div>
+        <div className="stat"><strong>{lastLog ? new Date(lastLog.startedAt).toLocaleString('vi-VN') : '—'}</strong><span>Hoạt động gần nhất</span></div>
+      </section>
+
+      <section>
+        <h2>Nhật ký tự động hóa</h2>
+        {s.automationLogs.length === 0 ? <EmptyState title="Chưa có log nào" /> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Thời gian</th><th>Trạng thái</th><th>Nội dung</th></tr></thead>
+            <tbody>{s.automationLogs.map((l) => (
+              <tr key={l.id}><td>{new Date(l.startedAt).toLocaleString('vi-VN')}</td>
+                <td><span className={`badge ${l.status === 'success' ? 'job-succeeded' : l.status === 'failed' ? 'job-failed' : ''}`}>{l.status}</span></td>
+                <td>{l.message}{l.executionId && <span className="muted"> · execution {l.executionId}</span>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </section>
+    </div>
+  );
+}
