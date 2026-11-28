@@ -1,0 +1,181 @@
+{
+  "name": "Daily UI Lab — Save Component to Google Doc",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-ui-lab-save-doc",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "w1",
+      "name": "Webhook — Save Doc",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        300
+      ],
+      "webhookId": "w1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.body.googleDocId }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "w2",
+      "name": "Has Doc ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "documentURL": "={{ $json.body.googleDocId }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insertText",
+              "text": "={{ $json.body.docText }}",
+              "location": "end"
+            }
+          ]
+        }
+      },
+      "id": "w3",
+      "name": "Append to Google Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -140,
+        180
+      ],
+      "credentials": {
+        "googleDocsOAuth2": {
+          "id": "",
+          "name": "Google account (chọn credential của bạn)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "title": "={{ 'Daily UI Lab — ' + $json.body.component.name }}",
+        "text": "={{ $json.body.docText }}"
+      },
+      "id": "w4",
+      "name": "Create Google Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -140,
+        420
+      ],
+      "credentials": {
+        "googleDocsOAuth2": {
+          "id": "",
+          "name": "Google account (chọn credential của bạn)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, saved: $json.id ?? $json.documentId ?? 'appended' }) }}",
+        "options": {}
+      },
+      "id": "w5",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        120,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook — Save Doc": {
+      "main": [
+        [
+          {
+            "node": "Has Doc ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Doc ID?": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveExecutionProgress": true
+  },
+  "pinData": {},
+  "meta": {
+    "description": "Nhận component từ app Daily UI Lab (webhook POST /webhook/daily-ui-lab-save-doc) và ghi vào Google Doc: có googleDocId thì append vào Doc đó, không có thì tạo Doc mới. Cần gắn credential Google (OAuth2) của chủ repo vào 2 node Google Docs rồi Active workflow."
+  }
+}

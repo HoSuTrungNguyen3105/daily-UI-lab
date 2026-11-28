@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { STARTER_COMPONENTS } from './catalog';
-import type { AutomationLog, GenerationIdea, GenerationJob, LabSettings, UiComponent } from './types';
+import type { AutomationLog, GenerationIdea, GenerationJob, LabSettings, OutboxItem, UiComponent } from './types';
 
 // Local persistence layer. When a backend is configured (Settings → API base URL
 // or VITE_DAILYUI_API_URL) the API client in api.ts is used for remote data and
@@ -13,8 +13,11 @@ export interface LabState {
   jobs: GenerationJob[];
   ideas: GenerationIdea[];
   automationLogs: AutomationLog[];
+  outbox: OutboxItem[];           // hàng đợi gửi ra ngoài (Google Doc / GitHub) qua n8n
   settings: LabSettings;
 }
+
+export const DEFAULT_N8N_URL = 'https://desktop-pnqioet.tail3bc25f.ts.net';
 
 const DEFAULT_SETTINGS: LabSettings = {
   dailyEnabled: false,
@@ -22,9 +25,14 @@ const DEFAULT_SETTINGS: LabSettings = {
   autoPublish: false,
   model: 'local-generator',
   apiBaseUrl: (import.meta.env.VITE_DAILYUI_API_URL as string | undefined) ?? '',
+  n8nBaseUrl: (import.meta.env.VITE_N8N_URL as string | undefined) ?? DEFAULT_N8N_URL,
+  googleDocId: '',
+  githubRepo: 'HoSuTrungNguyen3105/daily-UI-lab',
+  githubBranch: 'main',
+  autoPushOnApprove: true,
 };
 
-const EMPTY: LabState = { generated: [], favorites: [], jobs: [], ideas: [], automationLogs: [], settings: DEFAULT_SETTINGS };
+const EMPTY: LabState = { generated: [], favorites: [], jobs: [], ideas: [], automationLogs: [], outbox: [], settings: DEFAULT_SETTINGS };
 
 function load(): LabState {
   try {
@@ -69,6 +77,11 @@ export function updateJob(id: string, patch: Partial<GenerationJob>) {
 }
 export function addIdea(i: GenerationIdea) { state = { ...state, ideas: [i, ...state.ideas] }; emit(); }
 export function addAutomationLog(l: AutomationLog) { state = { ...state, automationLogs: [l, ...state.automationLogs].slice(0, 100) }; emit(); }
+export function addOutbox(o: OutboxItem) { state = { ...state, outbox: [o, ...state.outbox].slice(0, 100) }; emit(); }
+export function updateOutbox(id: string, patch: Partial<OutboxItem>) {
+  state = { ...state, outbox: state.outbox.map((o) => (o.id === id ? { ...o, ...patch, updatedAt: new Date().toISOString() } : o)) };
+  emit();
+}
 export function updateSettings(patch: Partial<LabSettings>) { state = { ...state, settings: { ...state.settings, ...patch } }; emit(); }
 
 export const useToggleFavorite = () => useCallback((id: string) => toggleFavorite(id), []);
