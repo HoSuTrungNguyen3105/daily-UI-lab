@@ -79,6 +79,17 @@ export interface LabSettings {
   githubRepo: string; // owner/repo đích khi duyệt
   githubBranch: string; // nhánh đích khi duyệt (main)
   autoPushOnApprove: boolean; // duyệt → tự đẩy GitHub + deploy
+  aiProviders: Record<ProviderId, ProviderConfig>; // khóa API các nhà cung cấp AI
+  activeProvider: 'local' | ProviderId; // nguồn tạo component mặc định ở AI Generator
+}
+
+export type ProviderId = 'openai' | 'groq' | 'ollama' | 'sakana';
+
+export interface ProviderConfig {
+  enabled: boolean;
+  apiKey: string;   // chỉ lưu ở trình duyệt của chủ repo (localStorage)
+  baseUrl: string;
+  model: string;
 }
 
 export interface OutboxItem {

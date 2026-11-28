@@ -1,0 +1,19 @@
+# Daily UI Lab — Khóa API các nhà cung cấp AI
+
+Vào **Cài đặt → Khóa API — nhà cung cấp AI cho AI Generator** để nhập key. Có 4 nhà cung cấp:
+
+| Nhà cung cấp | Lấy key ở đâu | Ghi chú |
+|---|---|---|
+| OpenAI | platform.openai.com/api-keys | Chuẩn Chat Completions, model mặc định `gpt-4o-mini` |
+| Groq | console.groq.com/keys | Tương thích OpenAI API, có gói miễn phí, model mặc định `llama-3.3-70b-versatile` |
+| Ollama | Không cần key | Chạy local ở `http://localhost:11434`, model mặc định `llama3.1`. Cần đặt `OLLAMA_ORIGINS=*` rồi khởi động lại Ollama để trình duyệt gọi được |
+| Sakana AI | Theo tài khoản Sakana AI của bạn | Điền Base URL + tên model theo tài liệu Sakana; app gọi theo chuẩn OpenAI-compatible |
+
+## Cách hoạt động
+- Ở **AI Generator**, chọn nguồn tạo: bộ tạo cục bộ (không cần key) hoặc nhà cung cấp đã bật + nhập key + model (hiện nhãn "sẵn sàng").
+- App gọi thẳng từ trình duyệt tới nhà cung cấp, yêu cầu model trả JSON component → chạy cùng bộ kiểm tra chất lượng (validation) như pipeline cục bộ → vào hàng **Chờ duyệt** → duyệt xong vẫn theo luồng Google Doc / GitHub / deploy như cũ.
+- Lỗi thường gặp được báo rõ trong app: key sai (401/403), sai model/Base URL (404), quá giới hạn (429), không kết nối được (mạng/CORS/Ollama chưa bật CORS).
+
+## An toàn key
+- Key chỉ lưu trong **localStorage của trình duyệt này**, chỉ gửi tới đúng nhà cung cấp khi bạn bấm Tạo.
+- **Không** dán key vào chat, không commit key lên GitHub, không để key trong file `.env` của repo. Nếu lỡ lộ key, thu hồi và tạo key mới tại trang của nhà cung cấp.
