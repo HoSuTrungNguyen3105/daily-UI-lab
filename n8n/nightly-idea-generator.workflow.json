@@ -1,0 +1,154 @@
+{
+  "name": "Daily UI Lab — Nightly Idea Generator (00:00) + Gmail Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 * * *"
+            }
+          ]
+        }
+      },
+      "id": "n1",
+      "name": "Every Night 00:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Nightly random idea generator: 1-2 fresh components from idea pools.\nconst themes = ['Neon','Aurora','Candy','Midnight','Solar','Ocean','Sakura','Cyber','Mint','Sunset','Velvet','Cosmic'];\nconst accents = ['#6d5cff','#0ea5e9','#22c55e','#f59e0b','#ec4899','#14b8a6','#a855f7','#f43f5e'];\nconst kinds = [\n  { key:'glow', make:'Glow Button', category:'Buttons', animationType:'Glow pulse' },\n  { key:'tilt', make:'Tilt Card', category:'Cards', animationType:'3D tilt' },\n  { key:'ring', make:'Progress Ring', category:'Data Viz', animationType:'Animated ring' },\n];\nconst pick = (arr) => arr[Math.floor(Math.random()*arr.length)];\nconst slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');\nconst count = Math.random() < 0.5 ? 1 : 2;\nconst used = new Set();\nconst items = [];\nfor (let n = 0; n < count; n++) {\n  let theme, kind, guard = 0;\n  do { theme = pick(themes); kind = pick(kinds); guard++; } while (used.has(theme + kind.key) && guard < 10);\n  used.add(theme + kind.key);\n  const accent = pick(accents);\n  const name = theme + ' ' + kind.make;\n  const slug = slugify(name) + '-' + Date.now().toString(36);\n  let jsx = '', css = '';\n  if (kind.key === 'glow') {\n    jsx = \"export function GlowButton() {\\n  return <button className=\\\"glow-btn\\\">\" + name + \"</button>;\\n}\";\n    css = \".glow-btn { padding: 13px 30px; border: 0; border-radius: 999px; font-weight: 700; color: #fff; cursor: pointer; background: \" + accent + \"; box-shadow: 0 0 32px \" + accent + \"88; transition: transform .2s, box-shadow .2s; }\\n.glow-btn:hover { transform: translateY(-2px); box-shadow: 0 0 44px \" + accent + \"bb; }\";\n  } else if (kind.key === 'tilt') {\n    jsx = \"import { useRef, useState } from 'react';\\n\\nexport function TiltCard() {\\n  const ref = useRef(null); const [t, setT] = useState({ rx: 0, ry: 0 });\\n  const move = (e) => { const r = ref.current.getBoundingClientRect(); setT({ rx: -((e.clientY - r.top) / r.height - 0.5) * 16, ry: ((e.clientX - r.left) / r.width - 0.5) * 16 }); };\\n  return <div ref={ref} className=\\\"tilt-card\\\" onMouseMove={move} onMouseLeave={() => setT({ rx: 0, ry: 0 })} style={{ transform: 'perspective(700px) rotateX(' + t.rx + 'deg) rotateY(' + t.ry + 'deg)' }}><strong>\" + name + \"</strong><p>Di chuột để nghiêng thẻ</p></div>;\\n}\";\n    css = \".tilt-card { width: 230px; padding: 20px; border-radius: 18px; color: #eef; background: linear-gradient(135deg, \" + accent + \"33, #12172a); border: 1px solid \" + accent + \"; transition: transform .15s ease-out; }\";\n  } else {\n    jsx = \"import { useEffect, useState } from 'react';\\n\\nexport function ProgressRing() {\\n  const [v, setV] = useState(20);\\n  useEffect(() => { const id = setInterval(() => setV(x => (x >= 92 ? 20 : x + 2)), 90); return () => clearInterval(id); }, []);\\n  const r = 52; const c = 2 * Math.PI * r;\\n  return <div className=\\\"ring\\\"><svg width=\\\"140\\\" height=\\\"140\\\"><circle cx=\\\"70\\\" cy=\\\"70\\\" r={r} className=\\\"ring__bg\\\" /><circle cx=\\\"70\\\" cy=\\\"70\\\" r={r} stroke=\\\"\" + accent + \"\\\" strokeDasharray={c} strokeDashoffset={c - (c * v) / 100} className=\\\"ring__fg\\\" /></svg><strong>{v}%</strong></div>;\\n}\";\n    css = \".ring { position: relative; width: 140px; text-align: center; }\\n.ring__bg { fill: none; stroke: #26304d; stroke-width: 10; }\\n.ring__fg { fill: none; stroke-width: 10; stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset .12s linear; }\\n.ring strong { position: absolute; inset: 0; display: grid; place-items: center; }\";\n  }\n  const component = { name, slug, category: kind.category, animationType: kind.animationType, accent,\n    description: 'Component ngẫu hứng của đêm nay: ' + name + ' (' + kind.animationType + ', accent ' + accent + '). Sinh tự động bởi workflow n8n nightly lúc 00:00.',\n    jsxCode: jsx, cssCode: css, generatedBy: 'n8n-nightly' };\n  const docText = ['——— ' + name + ' ———',\n    'Danh mục: ' + kind.category + ' · Hiệu ứng: ' + kind.animationType,\n    component.description, '', 'JSX:', jsx, '', 'CSS:', css, ''].join('\\n');\n  items.push({ json: { component, docText } });\n}\nreturn items;\n"
+      },
+      "id": "n2",
+      "name": "Generate Ideas + Components",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/daily-ui-lab-save-doc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'save_to_google_doc', googleDocId: null, component: { name: $json.component.name, slug: $json.component.slug, description: $json.component.description, category: $json.component.category, animationType: $json.component.animationType, jsxCode: $json.component.jsxCode, cssCode: $json.component.cssCode, status: 'idea', generatedBy: 'n8n-nightly', createdAt: new Date().toISOString(), tags: ['nightly'], usageExample: '', dependencies: [] }, docText: $json.docText }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "n3",
+      "name": "Save to Google Doc (reuse webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -180,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Gọi lại webhook của workflow Save Doc (cùng instance n8n) để lưu component vào Google Doc. Cần workflow đó đang Active; lỗi thì bỏ qua và email vẫn gửi."
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst comps = $('Generate Ideas + Components').all().map(i => i.json.component);\nconst lines = [];\nlines.push('Daily UI Lab — báo cáo tạo component tự động lúc 00:00');\nlines.push('Đêm nay AI đã ngẫu hứng tạo ' + comps.length + ' component mới. Nội dung đầy đủ cũng đã được gửi lưu vào Google Doc (qua workflow Save Doc).');\nlines.push('');\ncomps.forEach((c, i) => {\n  lines.push((i + 1) + '. ' + c.name + ' — ' + c.category + ' · ' + c.animationType);\n  lines.push('   ' + c.description);\n  lines.push('   JSX:');\n  lines.push(c.jsxCode);\n  lines.push('   CSS:');\n  lines.push(c.cssCode);\n  lines.push('');\n});\nlines.push('Mở app: https://hosutrungnguyen3105.github.io/daily-UI-lab/');\nlines.push('Vào mục Sáng tạo hằng ngày / AI Generator để xem và duyệt các ý tưởng tiếp theo.');\nreturn [{ json: { subject: 'Daily UI Lab: ' + comps.length + ' component mới đêm nay — ' + comps.map(c => c.name).join(', '), text: lines.join('\\n'), count: comps.length } }];\n"
+      },
+      "id": "n4",
+      "name": "Build Email Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        60,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "text": "={{ $json.text }}",
+        "options": {},
+        "sendTo": "THAY-BANG-EMAIL-CUA-BAN@gmail.com"
+      },
+      "id": "n5",
+      "name": "Send Gmail Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        300,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account (chọn credential của bạn)"
+        }
+      },
+      "notes": "Điền địa chỉ Gmail nhận báo cáo ở trường Send to (email của chủ repo) và gắn credential Gmail OAuth2."
+    }
+  ],
+  "connections": {
+    "Every Night 00:00": {
+      "main": [
+        [
+          {
+            "node": "Generate Ideas + Components",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ideas + Components": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Doc (reuse webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Doc (reuse webhook)": {
+      "main": [
+        [
+          {
+            "node": "Build Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email Report": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveExecutionProgress": true,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "pinData": {},
+  "meta": {
+    "description": "Mỗi đêm 00:00 (Asia/Ho_Chi_Minh): ngẫu hứng sinh 1-2 component mới từ kho ý tưởng (3 họ mẫu: Glow Button / Tilt Card / Progress Ring x 12 theme x 8 màu accent), gửi lưu vào Google Doc qua webhook của workflow Save Doc, rồi gửi email báo cáo (kèm toàn bộ JSX/CSS) về Gmail của chủ repo qua node Gmail. Cần: gắn credential Gmail OAuth2 + điền email nhận trong node Gmail, workflow Save Doc đang Active, rồi Active workflow này."
+  }
+}

@@ -23,12 +23,24 @@ App (client, chưa có backend — component lưu ở localStorage)
 ```
 (Để n8n/Funnel sống sót khi đóng cửa sổ PowerShell. Docker n8n phải đang chạy.)
 
-## Bước 2 — Import 2 workflow vào n8n
+## Bước 2 — Import các workflow vào n8n
 
 Trong n8n (mở link trên): Workflows → Import from File, chọn lần lượt:
 
 1. `n8n/save-to-google-doc.workflow.json` — webhook `POST /webhook/daily-ui-lab-save-doc`
 2. `n8n/approve-push-github.workflow.json` — webhook `POST /webhook/daily-ui-lab-approve`
+3. `n8n/nightly-idea-generator.workflow.json` — **tự chạy mỗi đêm 00:00** (múi giờ Asia/Ho_Chi_Minh đã đặt sẵn trong workflow)
+
+## Workflow hằng đêm — tạo ngẫu hứng + báo về Gmail
+
+Đúng yêu cầu của chủ repo: **mỗi đêm lúc 12h (00:00)**, workflow `nightly-idea-generator` tự chạy:
+
+1. Ngẫu hứng chọn **1–2 ý tưởng mới** từ kho (12 theme × 3 họ component: Glow Button / Tilt Card / Progress Ring × 8 màu accent) và sinh đầy đủ JSX/CSS.
+2. Gửi lưu vào **Google Doc** (gọi lại webhook của workflow Save Doc — workflow đó phải đang Active).
+3. Gửi **email báo cáo về Gmail** của chủ repo: tiêu đề ghi tên các component mới, thân email kèm mô tả + toàn bộ mã JSX/CSS.
+
+Việc cần làm trong n8n sau khi import: mở node **Send Gmail Report** → gắn credential **Gmail OAuth2** (đăng nhập Google của bạn) + sửa trường **Send to** thành email của bạn (đang để placeholder `THAY-BANG-EMAIL-CUA-BAN@gmail.com`) → bật **Active**. Muốn thử ngay không chờ tới nửa đêm: mở workflow → bấm **Execute Workflow** chạy tay 1 lần.
+Lưu ý vận hành: máy nhà phải đang bật Docker n8n + Funnel lúc 00:00 thì lịch mới chạy (n8n self-host không có máy chủ bên ngoài đánh thức).
 
 ## Bước 3 — Gắn credential
 
