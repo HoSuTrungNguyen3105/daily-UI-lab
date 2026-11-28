@@ -8,7 +8,8 @@ App (client, chưa có backend — component lưu ở localStorage)
   ├─ POST webhook ─► n8n #1 ─► ghi vào Google Doc
   │  Chủ repo bấm Duyệt/Xuất bản
   └─ POST webhook ─► n8n #2 ─► đẩy file lên GitHub nhánh main
-                                   └─► GitHub Actions tự chạy deploy (npm run deploy)
+                                   └─► n8n gọi tiếp Actions workflow_dispatch
+                                       = lệnh deploy (tương đương npm run deploy)
 ```
 
 - n8n của chủ repo: **https://desktop-pnqioet.tail3bc25f.ts.net** (Tailscale Funnel → Docker n8n ở máy nhà, cổng 5678). App đã đặt sẵn địa chỉ này (đổi được trong trang Cài đặt, hoặc biến `VITE_N8N_URL`).
@@ -47,7 +48,9 @@ Trang **Cài đặt**: địa chỉ n8n (đã có sẵn), **Google Doc ID** nế
 
 ## Deploy hoạt động thế nào
 
-- `.github/workflows/deploy.yml`: mỗi push lên `main` → `npm ci` → build với `VITE_BASE=/daily-UI-lab/` → đẩy `dist/` sang nhánh `gh-pages`.
+- **Deploy chạy ngay trong n8n** (theo yêu cầu của chủ repo): workflow 2 sau khi push file lên `main` sẽ gọi tiếp `POST /actions/workflows/deploy.yml/dispatches` (workflow_dispatch) bằng chính GitHub token đó — đây là lệnh "npm deploy" của luồng. Token cần thêm quyền **Actions: Read and write** (cùng token với Contents).
+- `.github/workflows/deploy.yml`: mỗi push lên `main` → `npm ci` → build với `VITE_BASE=/daily-UI-lab/` → đẩy `dist/` sang nhánh `gh-pages`. (Push lên main cũng tự kích hoạt file này qua `on.push`; bước dispatch trong n8n là lệnh deploy tường minh và chạy cả khi cần deploy lại không kèm push mới.)
+- ⚠️ Nếu repo **chưa có** `deploy.yml`, bước dispatch trả 404 và bị bỏ qua (push vẫn thành công, web chưa cập nhật) — tạo file đó 1 lần theo mục dưới là xong.
 - ⚠️ **File workflow này Muse không đẩy qua GitHub App được** (GitHub chặn app ghi vào `.github/workflows/` — lỗi 403 "Resource not accessible by integration"). Bạn tạo tay 1 lần trên máy Windows: tạo file `.github/workflows/deploy.yml` trong repo với nội dung dưới đây rồi commit/push:
 
 ```yaml

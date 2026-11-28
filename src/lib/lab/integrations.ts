@@ -77,7 +77,7 @@ export function pushComponentToGithub(settings: LabSettings, c: UiComponent): Pr
     message: `feat(generated): publish ${c.name} (${c.slug})`,
     component: { id: c.id, name: c.name, slug: c.slug, status: c.status },
     files: buildGithubFiles(c),
-    deploy: { via: 'github-actions', workflow: 'deploy.yml', script: 'npm run deploy' },
+    deploy: { via: 'n8n-triggers-github-actions', workflow: 'deploy.yml', script: 'npm run deploy', note: 'Workflow n8n tự gọi workflow_dispatch của deploy.yml ngay sau khi push lên main.' },
   });
 }
 
