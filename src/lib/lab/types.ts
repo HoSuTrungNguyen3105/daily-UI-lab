@@ -73,7 +73,23 @@ export interface LabSettings {
   schedule: string; // cron-like label, e.g. "07:00"
   autoPublish: boolean;
   model: string;
-  apiBaseUrl: string; // '' = chưa cấu hình backend
+  apiBaseUrl: string; // '' = chưa cấu hình backend (chủ repo chốt: khoan tạo backend)
+  n8nBaseUrl: string; // n8n qua Tailscale Funnel, vd https://desktop-pnqioet.tail3bc25f.ts.net
+  googleDocId: string; // '' = chưa chọn Google Doc đích
+  githubRepo: string; // owner/repo đích khi duyệt
+  githubBranch: string; // nhánh đích khi duyệt (main)
+  autoPushOnApprove: boolean; // duyệt → tự đẩy GitHub + deploy
+}
+
+export interface OutboxItem {
+  id: string;
+  kind: 'google-doc' | 'github-push';
+  componentId: string;
+  componentName: string;
+  status: 'queued' | 'sent' | 'failed';
+  detail: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const CATEGORIES = [

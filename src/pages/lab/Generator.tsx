@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CodeBlock } from '../../components/lab/ui';
+import { flowPushToGithub, flowSaveToDoc } from '../../lib/lab/flows';
 import { generateFromPrompt, ideaRecord } from '../../lib/lab/generator';
 import { validateComponentCode, type ValidationResult } from '../../lib/lab/validation';
 import { addGenerated, addIdea, addJob, allComponents, updateJob, useLabState, uid } from '../../lib/lab/store';
@@ -19,7 +20,7 @@ export default function Generator() {
     const jobId = uid('gen');
     addJob({ id: jobId, generationType: 'manual', prompt: text || '(tạo tự do — AI tự chọn ý tưởng)', status: 'running', model: s.settings.model, startedAt: new Date().toISOString() });
     // Local pipeline runs the same stages as the backend flow: plan → dedupe → generate → validate.
-    setTimeout(() => {
+    setTimeout(async () => {
       const existing = [...allComponents(s).map((c) => c.name), ...s.ideas.map((i) => i.title)];
       const { component, validation, idea } = generateFromPrompt(text, existing, s.settings.model);
       addIdea(ideaRecord(idea, 'used'));
@@ -34,9 +35,15 @@ export default function Generator() {
       });
       setResult({ c: final, v: validation });
       setBusy(false);
-      setNote(validation.ok
-        ? (final.status === 'published' ? 'Đã tạo, kiểm tra đạt và tự xuất bản (chế độ tự động đang bật).' : 'Đã tạo và kiểm tra đạt — component đang ở trạng thái Chờ duyệt.')
-        : 'Bản tạo chưa đạt kiểm tra nên đã đánh dấu Thất bại, không xuất bản.');
+      if (!validation.ok) { setNote('Bản tạo chưa đạt kiểm tra nên đã đánh dấu Thất bại, không xuất bản.'); return; }
+      // Luồng của chủ repo: tạo xong → lưu Google Doc qua n8n; nếu tự xuất bản + bật tự đẩy → GitHub main + deploy.
+      const doc = await flowSaveToDoc(s, final);
+      let extra = doc.ok ? ' Đã gửi lưu vào Google Doc qua n8n.' : ` Chưa gửi được Google Doc (${doc.detail}) — đã xếp vào hàng đợi ở trang Tự động hóa để gửi lại.`;
+      if (final.status === 'published' && s.settings.autoPushOnApprove) {
+        const push = await flowPushToGithub(s, final);
+        extra += push.ok ? ' Đã gửi yêu cầu đẩy lên GitHub main qua n8n (Actions sẽ chạy deploy).' : ` Chưa đẩy được GitHub (${push.detail}) — xem hàng đợi ở trang Tự động hóa.`;
+      }
+      setNote((final.status === 'published' ? 'Đã tạo, kiểm tra đạt và tự xuất bản (chế độ tự động đang bật).' : 'Đã tạo và kiểm tra đạt — component đang ở trạng thái Chờ duyệt.') + extra);
     }, 450);
   };
 

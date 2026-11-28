@@ -1,0 +1,183 @@
+{
+  "name": "Daily UI Lab — Approve: Push to GitHub main + Deploy",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-ui-lab-approve",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "g1",
+      "name": "Webhook — Approve",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -700,
+        300
+      ],
+      "webhookId": "g1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build one item per file with repo/branch/message from the webhook payload\nconst body = $input.first().json.body;\nconst repo = body.repo; const branch = body.branch || 'main';\nreturn body.files.map(f => ({ json: { repo, branch, path: f.path, content: f.content, message: body.message } }));"
+      },
+      "id": "g2",
+      "name": "Build File Payloads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.github.com/repos/' + $json.repo + '/contents/' + $json.path + '?ref=' + $json.branch }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "g3",
+      "name": "Get Existing File (sha)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token (Authorization: Bearer <token>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge GET results (may contain sha or an error) with the file payloads\nconst files = $('Build File Payloads').all();\nreturn items.map((item, i) => {\n  const f = files[i].json;\n  const payload = { message: f.message, branch: f.branch, content: Buffer.from(f.content, 'utf8').toString('base64') };\n  if (item.json && item.json.sha) payload.sha = item.json.sha;\n  return { json: { repo: f.repo, path: f.path, payload } };\n});"
+      },
+      "id": "g4",
+      "name": "Merge sha + base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://api.github.com/repos/' + $json.repo + '/contents/' + $json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "g5",
+      "name": "Push File to main",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token (Authorization: Bearer <token>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, pushed: $input.all().length, deploy: 'GitHub Actions deploy.yml runs on push to main' }) }}",
+        "options": {}
+      },
+      "id": "g6",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook — Approve": {
+      "main": [
+        [
+          {
+            "node": "Build File Payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build File Payloads": {
+      "main": [
+        [
+          {
+            "node": "Get Existing File (sha)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing File (sha)": {
+      "main": [
+        [
+          {
+            "node": "Merge sha + base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge sha + base64": {
+      "main": [
+        [
+          {
+            "node": "Push File to main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push File to main": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveExecutionProgress": true
+  },
+  "pinData": {},
+  "meta": {
+    "description": "Nhận component đã duyệt (webhook POST /webhook/daily-ui-lab-approve), đẩy 2 file src/generated/<slug>.tsx + .css lên GitHub nhánh main qua Contents API (tạo mới hoặc cập nhật kèm sha). Push lên main tự kích hoạt .github/workflows/deploy.yml (build + deploy gh-pages) — tương đương npm run deploy. Cần gắn credential httpHeaderAuth chứa GitHub token (repo contents:write) vào 2 node HTTP rồi Active workflow. Token chỉ nằm trong n8n Credentials."
+  }
+}

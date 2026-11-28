@@ -16,6 +16,27 @@ export default function Settings() {
       </section>
 
       <section className="panel">
+        <h2>Tích hợp n8n — Google Doc & GitHub</h2>
+        <label className="field">Địa chỉ n8n (Tailscale Funnel)
+          <input type="url" value={st.n8nBaseUrl} onChange={(e) => updateSettings({ n8nBaseUrl: e.target.value.trim() })} />
+        </label>
+        <label className="field">Google Doc ID đích (để trống = n8n tự tạo Doc mới cho mỗi component)
+          <input value={st.googleDocId} onChange={(e) => updateSettings({ googleDocId: e.target.value.trim() })} placeholder="1AbC… (ID trong link Google Doc)" />
+        </label>
+        <label className="field">Repo GitHub đích
+          <input value={st.githubRepo} onChange={(e) => updateSettings({ githubRepo: e.target.value.trim() })} />
+        </label>
+        <label className="field">Nhánh đích
+          <input value={st.githubBranch} onChange={(e) => updateSettings({ githubBranch: e.target.value.trim() })} />
+        </label>
+        <label className="switch-row">
+          <input type="checkbox" checked={st.autoPushOnApprove} onChange={(e) => updateSettings({ autoPushOnApprove: e.target.checked })} />
+          Khi duyệt component: tự đẩy lên GitHub (nhánh trên) qua n8n và kích hoạt deploy tự động
+        </label>
+        <p className="muted">Thông tin đăng nhập Google và token GitHub chỉ nằm trong Credentials của n8n — trình duyệt không giữ bất kỳ khóa nào. Các bước nối credential nằm ở <code>docs/INTEGRATIONS.md</code>.</p>
+      </section>
+
+      <section className="panel">
         <h2>Tạo component</h2>
         <label className="field">Nhãn model / bộ tạo
           <input value={st.model} onChange={(e) => updateSettings({ model: e.target.value })} />

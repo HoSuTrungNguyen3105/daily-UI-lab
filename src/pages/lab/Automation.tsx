@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { EmptyState } from '../../components/lab/ui';
 import { fetchAutomationStatus, triggerRemoteGeneration, type AutomationStatus } from '../../lib/lab/api';
+import { retryOutbox } from '../../lib/lab/flows';
 import { generateFromIdea, ideaRecord, planIdea } from '../../lib/lab/generator';
+import { checkN8n, webhookUrl, WEBHOOK_APPROVE, WEBHOOK_SAVE_DOC } from '../../lib/lab/integrations';
 import { addAutomationLog, addGenerated, addIdea, addJob, allComponents, updateSettings, useLabState, uid } from '../../lib/lab/store';
 
 export default function Automation() {
@@ -65,6 +67,41 @@ export default function Automation() {
             )}
             <button className="btn btn--ghost" onClick={check} disabled={checking}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>
           </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>n8n của bạn — Google Doc & GitHub</h2>
+        <p>Địa chỉ n8n: <a href={s.settings.n8nBaseUrl} target="_blank" rel="noreferrer">{s.settings.n8nBaseUrl}</a></p>
+        <p className="muted">Hai webhook mà app gọi (import từ thư mục <code>n8n/</code> trong repo rồi Active lên):</p>
+        <ul className="muted">
+          <li>Lưu Google Doc khi AI tạo xong: <code>{webhookUrl(s.settings, WEBHOOK_SAVE_DOC)}</code></li>
+          <li>Đẩy GitHub main + deploy khi bạn duyệt: <code>{webhookUrl(s.settings, WEBHOOK_APPROVE)}</code></li>
+        </ul>
+        <p className="muted">Google Doc đích: {s.settings.googleDocId ? <code>{s.settings.googleDocId}</code> : 'chưa nhập ID — vào Cài đặt để nhập, hoặc để trống thì workflow n8n sẽ tự tạo Doc mới cho mỗi component.'}<br />
+        GitHub đích: <code>{s.settings.githubRepo}@{s.settings.githubBranch}</code> · Tự đẩy khi duyệt: {s.settings.autoPushOnApprove ? 'bật' : 'tắt'}</p>
+        <div className="gen-form__actions">
+          <button className="btn btn--ghost" onClick={async () => { const r = await checkN8n(s.settings); setMsg(r.detail); addAutomationLog({ id: uid('log'), status: r.ok ? 'success' : 'failed', message: `Kiểm tra n8n: ${r.detail}`, startedAt: new Date().toISOString() }); }}>Kiểm tra kết nối n8n</button>
+          <a className="btn btn--ghost" href={s.settings.n8nBaseUrl} target="_blank" rel="noreferrer">Mở n8n</a>
+        </div>
+      </section>
+
+      <section>
+        <h2>Hàng đợi gửi qua n8n ({s.outbox.length})</h2>
+        {s.outbox.length === 0 ? <EmptyState title="Chưa có mục nào trong hàng đợi">Khi AI tạo component hoặc bạn duyệt xuất bản, các lượt gửi Google Doc / GitHub sẽ hiện ở đây.</EmptyState> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Thời gian</th><th>Loại</th><th>Component</th><th>Trạng thái</th><th>Chi tiết</th><th></th></tr></thead>
+            <tbody>{s.outbox.map((o) => (
+              <tr key={o.id}>
+                <td>{new Date(o.updatedAt).toLocaleString('vi-VN')}</td>
+                <td>{o.kind === 'google-doc' ? 'Google Doc' : 'GitHub + deploy'}</td>
+                <td>{o.componentName}</td>
+                <td><span className={`badge ${o.status === 'sent' ? 'job-succeeded' : o.status === 'failed' ? 'job-failed' : 'job-running'}`}>{o.status === 'sent' ? 'Đã gửi' : o.status === 'failed' ? 'Thất bại' : 'Đang chờ'}</span></td>
+                <td className="muted">{o.detail}</td>
+                <td>{o.status !== 'sent' && <button className="btn btn--small" onClick={async () => { const r = await retryOutbox(s, o.id); if (r) setMsg(r.detail); }}>Gửi lại</button>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
         )}
       </section>
 
