@@ -1,6 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { STARTER_COMPONENTS } from './catalog';
-import type { AutomationLog, GenerationIdea, GenerationJob, LabSettings, OutboxItem, UiComponent } from './types';
+import type { AutomationLog, GenerationIdea, GenerationJob, LabSettings, OutboxItem, ProviderId, UiComponent } from './types';
+
+export const DEFAULT_PROVIDERS: Record<ProviderId, { enabled: boolean; apiKey: string; baseUrl: string; model: string }> = {
+  openai: { enabled: false, apiKey: '', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  groq: { enabled: false, apiKey: '', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  ollama: { enabled: false, apiKey: '', baseUrl: 'http://localhost:11434', model: 'llama3.1' },
+  sakana: { enabled: false, apiKey: '', baseUrl: 'https://api.sakana.ai/v1', model: '' },
+};
+
+function mergeSettings(raw: Partial<LabSettings> | undefined): LabSettings {
+  const merged: LabSettings = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
+  const providers = { ...DEFAULT_PROVIDERS };
+  if (raw?.aiProviders) {
+    (Object.keys(providers) as ProviderId[]).forEach((id) => {
+      providers[id] = { ...DEFAULT_PROVIDERS[id], ...(raw.aiProviders?.[id] ?? {}) };
+    });
+  }
+  merged.aiProviders = providers;
+  return merged;
+}
 
 // Local persistence layer. When a backend is configured (Settings → API base URL
 // or VITE_DAILYUI_API_URL) the API client in api.ts is used for remote data and
@@ -30,6 +49,8 @@ const DEFAULT_SETTINGS: LabSettings = {
   githubRepo: 'HoSuTrungNguyen3105/daily-UI-lab',
   githubBranch: 'main',
   autoPushOnApprove: true,
+  aiProviders: DEFAULT_PROVIDERS,
+  activeProvider: 'local',
 };
 
 const EMPTY: LabState = { generated: [], favorites: [], jobs: [], ideas: [], automationLogs: [], outbox: [], settings: DEFAULT_SETTINGS };
@@ -39,7 +60,7 @@ function load(): LabState {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<LabState>;
-    return { ...EMPTY, ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) } };
+    return { ...EMPTY, ...parsed, settings: mergeSettings(parsed.settings) };
   } catch { return EMPTY; }
 }
 
@@ -83,6 +104,10 @@ export function updateOutbox(id: string, patch: Partial<OutboxItem>) {
   emit();
 }
 export function updateSettings(patch: Partial<LabSettings>) { state = { ...state, settings: { ...state.settings, ...patch } }; emit(); }
+export function updateProvider(id: ProviderId, patch: Partial<LabSettings['aiProviders'][ProviderId]>) {
+  state = { ...state, settings: { ...state.settings, aiProviders: { ...state.settings.aiProviders, [id]: { ...state.settings.aiProviders[id], ...patch } } } };
+  emit();
+}
 
 export const useToggleFavorite = () => useCallback((id: string) => toggleFavorite(id), []);
 export const uid = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
