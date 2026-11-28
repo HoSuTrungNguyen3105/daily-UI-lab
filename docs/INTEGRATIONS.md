@@ -48,6 +48,44 @@ Trang **Cài đặt**: địa chỉ n8n (đã có sẵn), **Google Doc ID** nế
 ## Deploy hoạt động thế nào
 
 - `.github/workflows/deploy.yml`: mỗi push lên `main` → `npm ci` → build với `VITE_BASE=/daily-UI-lab/` → đẩy `dist/` sang nhánh `gh-pages`.
+- ⚠️ **File workflow này Muse không đẩy qua GitHub App được** (GitHub chặn app ghi vào `.github/workflows/` — lỗi 403 "Resource not accessible by integration"). Bạn tạo tay 1 lần trên máy Windows: tạo file `.github/workflows/deploy.yml` trong repo với nội dung dưới đây rồi commit/push:
+
+```yaml
+name: Deploy Daily UI Lab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_BASE: /daily-UI-lab/
+      - name: Deploy dist to gh-pages branch
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+```
 - Chạy tay ở máy local: `npm run deploy` (script đã thêm, dùng gói `gh-pages`, tự chạy build trước qua `predeploy`).
 - ⚠️ GitHub Pages cho **repo private** cần gói Pro hoặc chuyển repo sang public (giống bài học EduPlay). Nếu chưa bật được Pages, bản build vẫn nằm ở nhánh `gh-pages` và có thể phục vụ bằng host tĩnh khác (Netlify/Vercel trỏ vào repo, hoặc nginx/Docker sẵn có trong repo).
 
