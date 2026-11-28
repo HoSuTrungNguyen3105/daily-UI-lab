@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SAKUGA_PREVIEWS } from './sakuga-previews';
 import type { UiComponent } from './types';
 
 // Live preview implementations. Keys match UiComponent.previewKey.
@@ -163,8 +164,10 @@ function ProgressRing({ c }: { c: UiComponent }) {
 
 export function ComponentPreview({ component, large }: { component: UiComponent; large?: boolean }) {
   const k = component.previewKey;
+  const SakugaPreview = SAKUGA_PREVIEWS[k];
   return (
     <div className={`pv ${large ? 'pv--large' : ''}`} aria-label={`Xem trước ${component.name}`}>
+      {SakugaPreview && <SakugaPreview />}
       {k === 'magnetic-button' && <MagneticButton />}
       {k === 'glass-stat-card' && <GlassStatCard />}
       {k === 'liquid-loader' && <LiquidLoader />}
@@ -177,7 +180,7 @@ export function ComponentPreview({ component, large }: { component: UiComponent;
       {k === 'gen-tilt-card' && <TiltCard c={component} />}
       {k === 'gen-glow-button' && <GlowButton c={component} />}
       {k === 'gen-progress-ring' && <ProgressRing c={component} />}
-      {!['magnetic-button','glass-stat-card','liquid-loader','aurora-hero','pricing-toggle','toast-stack','sparkline-stat','command-search','profile-hover','gen-tilt-card','gen-glow-button','gen-progress-ring'].includes(k) && (
+      {!SakugaPreview && !['magnetic-button','glass-stat-card','liquid-loader','aurora-hero','pricing-toggle','toast-stack','sparkline-stat','command-search','profile-hover','gen-tilt-card','gen-glow-button','gen-progress-ring'].includes(k) && (
         <div className="pv-unknown">Chưa có bản xem trước trực tiếp cho “{k}”. Xem mã nguồn ở tab Code.</div>
       )}
     </div>

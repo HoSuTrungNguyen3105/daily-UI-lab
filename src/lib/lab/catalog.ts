@@ -1,3 +1,4 @@
+import { SAKUGA_COMPONENTS } from './sakuga';
 import type { UiComponent } from './types';
 
 // Starter library: real, working components bundled with the repo.
@@ -238,6 +239,7 @@ export function CommandSearch({ items, onSelect }) {
 .profile-card__actions { opacity: 0; transform: translateY(6px); transition: .2s; display: flex; gap: 8px; justify-content: center; }
 .profile-card:hover .profile-card__actions { opacity: 1; transform: none; }`,
   },
+  ...SAKUGA_COMPONENTS,
 ];
 
 export const STARTER_BY_ID = new Map(STARTER_COMPONENTS.map((c) => [c.id, c]));
