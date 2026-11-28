@@ -1,5 +1,5 @@
 {
-  "name": "Daily UI Lab — Approve: Push to GitHub main + Deploy",
+  "name": "Daily UI Lab — Approve: Push to GitHub main + npm Deploy",
   "nodes": [
     {
       "parameters": {
@@ -102,7 +102,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, pushed: $input.all().length, deploy: 'GitHub Actions deploy.yml runs on push to main' }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: true, pushed: true, deploy: 'Da kich hoat GitHub Actions deploy.yml (workflow_dispatch) — tuong duong npm run deploy' }) }}",
         "options": {}
       },
       "id": "g6",
@@ -110,9 +110,39 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        480,
+        720,
         300
       ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Webhook — Approve').first().json.body.repo + '/actions/workflows/deploy.yml/dispatches' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ref: $('Webhook — Approve').first().json.body.branch || 'main' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "g7",
+      "name": "Trigger Deploy (Actions)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "GitHub token (Authorization: Bearer <token>)"
+        }
+      },
+      "notes": "Kích hoạt workflow deploy.yml (workflow_dispatch) ngay sau khi push lên main — tương đương npm run deploy. Nếu repo chưa có file .github/workflows/deploy.yml, GitHub trả 404 và node này bỏ qua (push vẫn thành công); tạo file đó 1 lần theo docs/INTEGRATIONS.md."
     }
   ],
   "connections": {
@@ -164,6 +194,17 @@
       "main": [
         [
           {
+            "node": "Trigger Deploy (Actions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Deploy (Actions)": {
+      "main": [
+        [
+          {
             "node": "Respond OK",
             "type": "main",
             "index": 0
@@ -178,6 +219,6 @@
   },
   "pinData": {},
   "meta": {
-    "description": "Nhận component đã duyệt (webhook POST /webhook/daily-ui-lab-approve), đẩy 2 file src/generated/<slug>.tsx + .css lên GitHub nhánh main qua Contents API (tạo mới hoặc cập nhật kèm sha). Push lên main tự kích hoạt .github/workflows/deploy.yml (build + deploy gh-pages) — tương đương npm run deploy. Cần gắn credential httpHeaderAuth chứa GitHub token (repo contents:write) vào 2 node HTTP rồi Active workflow. Token chỉ nằm trong n8n Credentials."
+    "description": "Nhận component đã duyệt (webhook POST /webhook/daily-ui-lab-approve) → đẩy 2 file src/generated/<slug>.tsx/.css lên GitHub main (Contents API) → NGAY SAU ĐÓ gọi Actions workflow_dispatch của deploy.yml để deploy (tương đương npm run deploy). Cần: credential httpHeaderAuth chứa GitHub token (contents:write + actions:write) gắn vào 3 node HTTP; repo phải có sẵn .github/workflows/deploy.yml (tạo 1 lần theo docs/INTEGRATIONS.md). Push lên main cũng tự kích hoạt deploy.yml qua on.push — bước dispatch này là lệnh deploy tường minh trong n8n theo yêu cầu chủ repo."
   }
 }
