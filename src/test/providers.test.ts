@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVIDER_META, buildChatRequest, parseComponentJson, providerMeta } from '../lib/lab/providers';
+import { PROVIDER_META, buildChatRequest, buildModelsRequest, parseComponentJson, parseModelsResponse, providerMeta } from '../lib/lab/providers';
 import { DEFAULT_PROVIDERS, updateProvider } from '../lib/lab/store';
 
 const persistedGroq = () => JSON.parse(localStorage.getItem('dailyui.lab.v1') ?? '{}').settings.aiProviders.groq;
@@ -46,6 +46,19 @@ describe('AI providers', () => {
     expect(body.temperature).toBe(0.7);
     expect(body.max_tokens).toBe(1024);
     expect(body.messages.map((m) => m.role)).toEqual(['system', 'user']);
+  });
+  it('Danh sách model lấy từ API: Sakana gọi GET /v1/models kèm Bearer, parse data[].id', () => {
+    const cfg = { ...DEFAULT_PROVIDERS.sakana, apiKey: 'sk-sakana-test' };
+    const req = buildModelsRequest(providerMeta('sakana'), cfg);
+    expect(req.url).toBe('https://api.sakana.ai/v1/models');
+    expect(req.headers.Authorization).toBe('Bearer sk-sakana-test');
+    expect(parseModelsResponse(providerMeta('sakana'), { data: [{ id: 'sakana-namazu' }, { id: 'sakana-x' }, {}] })).toEqual(['sakana-namazu', 'sakana-x']);
+  });
+  it('Danh sách model Ollama: GET /api/tags không cần key, parse models[].name', () => {
+    const req = buildModelsRequest(providerMeta('ollama'), DEFAULT_PROVIDERS.ollama);
+    expect(req.url).toBe('http://localhost:11434/api/tags');
+    expect(req.headers.Authorization).toBeUndefined();
+    expect(parseModelsResponse(providerMeta('ollama'), { models: [{ name: 'llama3.1' }, { name: 'qwen2.5' }] })).toEqual(['llama3.1', 'qwen2.5']);
   });
   it('Lưu key kiểu MindFlow: chỉ ghi metadata thời gian, xoá key thì metadata cũng mất', () => {
     updateProvider('groq', { apiKey: 'gsk_secret_value' });

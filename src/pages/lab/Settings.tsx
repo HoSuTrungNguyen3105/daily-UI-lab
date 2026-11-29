@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PROVIDER_META, isProviderReady } from '../../lib/lab/providers';
+import { PROVIDER_META, fetchProviderModels, isProviderReady, type ProviderMeta } from '../../lib/lab/providers';
 import { updateProvider, updateSettings, useLabState } from '../../lib/lab/store';
 import type { ProviderId } from '../../lib/lab/types';
 
@@ -7,6 +7,23 @@ export default function Settings() {
   const s = useLabState();
   const st = s.settings;
   const [keyDraft, setKeyDraft] = useState<Partial<Record<ProviderId, string>>>({});
+  const [modelLists, setModelLists] = useState<Partial<Record<ProviderId, string[]>>>({});
+  const [modelBusy, setModelBusy] = useState<Partial<Record<ProviderId, boolean>>>({});
+  const [modelErr, setModelErr] = useState<Partial<Record<ProviderId, string>>>({});
+  const loadModels = async (meta: ProviderMeta) => {
+    const cfgNow = st.aiProviders[meta.id];
+    const eff = { ...cfgNow, apiKey: (keyDraft[meta.id] ?? '').trim() || cfgNow.apiKey };
+    setModelBusy((v) => ({ ...v, [meta.id]: true }));
+    setModelErr((v) => ({ ...v, [meta.id]: undefined }));
+    try {
+      const list = await fetchProviderModels(meta, eff);
+      setModelLists((v) => ({ ...v, [meta.id]: list }));
+    } catch (e) {
+      setModelErr((v) => ({ ...v, [meta.id]: e instanceof Error ? e.message : 'Tải danh sách model thất bại.' }));
+    } finally {
+      setModelBusy((v) => ({ ...v, [meta.id]: false }));
+    }
+  };
   return (
     <div className="page">
       <header className="page-head"><h1>Cài đặt</h1><p className="muted">Cài đặt được lưu trên trình duyệt này và dùng chung cho Generator, hàng chờ duyệt và Tự động hóa.</p></header>
@@ -41,9 +58,18 @@ export default function Settings() {
               <label className="field">Base URL
                 <input type="url" value={cfg.baseUrl} onChange={(e) => updateProvider(meta.id, { baseUrl: e.target.value.trim() })} />
               </label>
-              <label className="field">Model
-                <input value={cfg.model} placeholder={meta.id === 'sakana' ? 'sakana-namazu' : ''} onChange={(e) => updateProvider(meta.id, { model: e.target.value.trim() })} />
+              <label className="field">Model — chọn từ danh sách API của nhà cung cấp (không nhập tay)
+                <span className="key-row">
+                  <select value={cfg.model} onChange={(e) => updateProvider(meta.id, { model: e.target.value })}>
+                    {cfg.model && !(modelLists[meta.id] ?? []).includes(cfg.model) && <option value={cfg.model}>{cfg.model} (đang dùng)</option>}
+                    {(modelLists[meta.id] ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
+                    {!cfg.model && !(modelLists[meta.id]?.length) && <option value="">— bấm Tải danh sách model —</option>}
+                  </select>
+                  <button type="button" className="btn btn--small" disabled={!!modelBusy[meta.id]} onClick={() => loadModels(meta)}>{modelBusy[meta.id] ? 'Đang tải…' : 'Tải danh sách model'}</button>
+                </span>
               </label>
+              {modelErr[meta.id] && <p className="muted">{modelErr[meta.id]}</p>}
+              {modelLists[meta.id]?.length ? <p className="muted">Đã tải {modelLists[meta.id]!.length} model từ API của {meta.name}.</p> : null}
               <p className="muted">{meta.hint}</p>
             </div>
           );
