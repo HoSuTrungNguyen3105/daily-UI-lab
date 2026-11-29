@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PROVIDER_META, buildChatRequest, parseComponentJson, providerMeta } from '../lib/lab/providers';
-import { DEFAULT_PROVIDERS } from '../lib/lab/store';
+import { DEFAULT_PROVIDERS, updateProvider } from '../lib/lab/store';
+
+const persistedGroq = () => JSON.parse(localStorage.getItem('dailyui.lab.v1') ?? '{}').settings.aiProviders.groq;
 
 describe('AI providers', () => {
   it('có đủ 4 nhà cung cấp: OpenAI, Groq, Ollama, Sakana AI', () => {
@@ -32,5 +34,27 @@ describe('AI providers', () => {
   });
   it('JSON thiếu jsxCode thì báo lỗi rõ ràng', () => {
     expect(() => parseComponentJson('{"name":"X"}')).toThrow(/jsxCode/);
+  });
+  it('Sakana: payload đúng mẫu chính thức (model sakana-namazu, temperature 0.7, max_tokens 1024)', () => {
+    expect(DEFAULT_PROVIDERS.sakana.model).toBe('sakana-namazu');
+    const cfg = { ...DEFAULT_PROVIDERS.sakana, enabled: true, apiKey: 'sk-sakana-test' };
+    const req = buildChatRequest(providerMeta('sakana'), cfg, 'xin chào');
+    expect(req.url).toBe('https://api.sakana.ai/v1/chat/completions');
+    expect(req.headers.Authorization).toBe('Bearer sk-sakana-test');
+    const body = req.body as { model: string; temperature: number; max_tokens: number; messages: { role: string }[] };
+    expect(body.model).toBe('sakana-namazu');
+    expect(body.temperature).toBe(0.7);
+    expect(body.max_tokens).toBe(1024);
+    expect(body.messages.map((m) => m.role)).toEqual(['system', 'user']);
+  });
+  it('Lưu key kiểu MindFlow: chỉ ghi metadata thời gian, xoá key thì metadata cũng mất', () => {
+    updateProvider('groq', { apiKey: 'gsk_secret_value' });
+    const saved = persistedGroq();
+    expect(saved.apiKey).toBe('gsk_secret_value');
+    expect(saved.keyUpdatedAt).toBeTruthy();
+    updateProvider('groq', { apiKey: '' });
+    const cleared = persistedGroq();
+    expect(cleared.apiKey).toBe('');
+    expect(cleared.keyUpdatedAt).toBeUndefined();
   });
 });

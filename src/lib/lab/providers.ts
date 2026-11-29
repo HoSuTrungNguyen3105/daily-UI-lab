@@ -18,7 +18,7 @@ export const PROVIDER_META: ProviderMeta[] = [
   { id: 'openai', name: 'OpenAI', keyRequired: true, keyPlaceholder: 'sk-…', hint: 'Lấy key tại platform.openai.com/api-keys. Gọi theo chuẩn OpenAI Chat Completions.' },
   { id: 'groq', name: 'Groq', keyRequired: true, keyPlaceholder: 'gsk_…', hint: 'Lấy key tại console.groq.com/keys. Tương thích OpenAI API, tốc độ rất nhanh, có gói miễn phí.' },
   { id: 'ollama', name: 'Ollama (local)', keyRequired: false, keyPlaceholder: 'Không bắt buộc', hint: 'Chạy trên máy của bạn, key không bắt buộc. Cần cho phép trình duyệt gọi sang: đặt biến môi trường OLLAMA_ORIGINS=* rồi khởi động lại Ollama.' },
-  { id: 'sakana', name: 'Sakana AI', keyRequired: true, keyPlaceholder: '…', hint: 'Sakana AI (Tokyo). Điền Base URL và tên model theo tài khoản/tài liệu Sakana của bạn — app gọi theo chuẩn OpenAI-compatible.' },
+  { id: 'sakana', name: 'Sakana AI', keyRequired: true, keyPlaceholder: 'sk-sakana-…', hint: 'Sakana AI — POST https://api.sakana.ai/v1/chat/completions, model mặc định sakana-namazu, payload kèm temperature 0.7 và max_tokens 1024 đúng mẫu chính thức.' },
 ];
 
 export const providerMeta = (id: ProviderId) => PROVIDER_META.find((m) => m.id === id)!;
@@ -48,10 +48,13 @@ export function buildChatRequest(meta: ProviderMeta, cfg: ProviderConfig, userPr
     if (cfg.apiKey.trim()) headers.Authorization = `Bearer ${cfg.apiKey.trim()}`;
     return { url: `${base}/api/chat`, headers, body: { model: cfg.model.trim(), messages, stream: false } };
   }
+  const body: Record<string, unknown> = { model: cfg.model.trim(), messages, temperature: 0.7 };
+  // Sakana sample payload (api.sakana.ai) includes max_tokens; keep the other providers untouched.
+  if (meta.id === 'sakana') body.max_tokens = 1024;
   return {
     url: `${base}/chat/completions`,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey.trim()}` },
-    body: { model: cfg.model.trim(), messages, temperature: 0.7 },
+    body,
   };
 }
 

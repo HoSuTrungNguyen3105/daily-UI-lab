@@ -86,7 +86,8 @@ export type ProviderId = 'openai' | 'groq' | 'ollama' | 'sakana';
 
 export interface ProviderConfig {
   enabled: boolean;
-  apiKey: string;   // chỉ lưu ở trình duyệt của chủ repo (localStorage)
+  apiKey: string;   // chỉ lưu ở trình duyệt của chủ repo (localStorage); UI không bao giờ hiển thị lại giá trị
+  keyUpdatedAt?: string; // lần lưu key gần nhất (chỉ metadata, giống MindFlow)
   baseUrl: string;
   model: string;
 }

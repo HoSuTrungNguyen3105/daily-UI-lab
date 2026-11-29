@@ -6,14 +6,14 @@ import type { ProviderId } from '../../lib/lab/types';
 export default function Settings() {
   const s = useLabState();
   const st = s.settings;
-  const [showKey, setShowKey] = useState<Partial<Record<ProviderId, boolean>>>({});
+  const [keyDraft, setKeyDraft] = useState<Partial<Record<ProviderId, string>>>({});
   return (
     <div className="page">
       <header className="page-head"><h1>Cài đặt</h1><p className="muted">Cài đặt được lưu trên trình duyệt này và dùng chung cho Generator, hàng chờ duyệt và Tự động hóa.</p></header>
 
       <section className="panel">
         <h2>Khóa API — nhà cung cấp AI cho AI Generator</h2>
-        <p className="muted">Nhập key của từng nhà cung cấp bạn có. Key <strong>chỉ lưu trong trình duyệt này</strong> (localStorage) và chỉ được gửi thẳng tới nhà cung cấp khi bạn bấm Tạo ở AI Generator — không qua máy chủ trung gian, không lên GitHub/n8n. Đừng dán key vào chat hay commit lên repo.</p>
+        <p className="muted">Nhập key của từng nhà cung cấp bạn có. Key <strong>chỉ lưu trong trình duyệt này</strong> (localStorage) và chỉ được gửi thẳng tới nhà cung cấp khi bạn bấm Tạo ở AI Generator — không qua máy chủ trung gian, không lên GitHub/n8n. Đừng dán key vào chat hay commit lên repo. Giống cách MindFlow lưu key: <strong>key đã lưu sẽ không bao giờ hiển thị lại</strong> — giao diện chỉ còn trạng thái đã lưu và thời gian cập nhật; muốn đổi thì nhập key mới rồi bấm Lưu key để ghi đè, hoặc bấm Xoá key.</p>
         {PROVIDER_META.map((meta) => {
           const cfg = st.aiProviders[meta.id];
           const ready = isProviderReady(cfg, meta);
@@ -28,16 +28,21 @@ export default function Settings() {
               </div>
               <label className="field">API key{meta.keyRequired ? '' : ' (không bắt buộc)'}
                 <span className="key-row">
-                  <input type={showKey[meta.id] ? 'text' : 'password'} autoComplete="off" placeholder={meta.keyPlaceholder} value={cfg.apiKey}
-                    onChange={(e) => updateProvider(meta.id, { apiKey: e.target.value.trim() })} />
-                  <button type="button" className="btn btn--small" onClick={() => setShowKey((v) => ({ ...v, [meta.id]: !v[meta.id] }))}>{showKey[meta.id] ? 'Ẩn' : 'Hiện'}</button>
+                  <input type="password" autoComplete="off" placeholder={cfg.apiKey ? '•••••••••• — đã lưu, nhập key mới để thay' : meta.keyPlaceholder} value={keyDraft[meta.id] ?? ''}
+                    onChange={(e) => setKeyDraft((v) => ({ ...v, [meta.id]: e.target.value }))} />
+                  <button type="button" className="btn btn--small" disabled={!(keyDraft[meta.id] ?? '').trim()}
+                    onClick={() => { updateProvider(meta.id, { apiKey: (keyDraft[meta.id] ?? '').trim() }); setKeyDraft((v) => ({ ...v, [meta.id]: '' })); }}>Lưu key</button>
+                  {cfg.apiKey && <button type="button" className="btn btn--small btn--ghost" onClick={() => updateProvider(meta.id, { apiKey: '' })}>Xoá key</button>}
                 </span>
               </label>
+              <p className="muted">{cfg.apiKey
+                ? <>Đã lưu key{cfg.keyUpdatedAt ? <> · cập nhật gần nhất: {new Date(cfg.keyUpdatedAt).toLocaleString('vi-VN')}</> : ''} — giá trị key không hiển thị lại.</>
+                : 'Chưa lưu key cho nhà cung cấp này.'}</p>
               <label className="field">Base URL
                 <input type="url" value={cfg.baseUrl} onChange={(e) => updateProvider(meta.id, { baseUrl: e.target.value.trim() })} />
               </label>
               <label className="field">Model
-                <input value={cfg.model} placeholder={meta.id === 'sakana' ? 'Điền tên model Sakana của bạn' : ''} onChange={(e) => updateProvider(meta.id, { model: e.target.value.trim() })} />
+                <input value={cfg.model} placeholder={meta.id === 'sakana' ? 'sakana-namazu' : ''} onChange={(e) => updateProvider(meta.id, { model: e.target.value.trim() })} />
               </label>
               <p className="muted">{meta.hint}</p>
             </div>
