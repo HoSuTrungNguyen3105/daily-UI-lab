@@ -20,12 +20,12 @@ export function FavoriteButton({ id, active, onToggle }: { id: string; active: b
 export function ComponentCard({ c, isFavorite, onToggleFavorite }: { c: UiComponent; isFavorite: boolean; onToggleFavorite: (id: string) => void }) {
   return (
     <article className="card">
-      <Link to={`/daily-ui-lab/components/${c.id}`} className="card__preview" aria-label={`Mở ${c.name}`}>
+      <Link to={`/components/${c.id}`} className="card__preview" aria-label={`Mở ${c.name}`}>
         <ComponentPreview component={c} />
       </Link>
       <div className="card__body">
         <div className="card__head">
-          <Link to={`/daily-ui-lab/components/${c.id}`} className="card__name">{c.name}</Link>
+          <Link to={`/components/${c.id}`} className="card__name">{c.name}</Link>
           <FavoriteButton id={c.id} active={isFavorite} onToggle={onToggleFavorite} />
         </div>
         <p className="card__desc">{c.description}</p>

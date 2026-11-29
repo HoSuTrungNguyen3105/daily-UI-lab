@@ -38,7 +38,7 @@ export default function History() {
                 <tr key={j.id}>
                   <td>{new Date(j.startedAt).toLocaleString('vi-VN')}</td>
                   <td>{j.generationType === 'manual' ? 'Thủ công' : j.generationType === 'daily' ? 'Hằng ngày' : 'Tự động hóa'}</td>
-                  <td>{j.ideaTitle ?? j.prompt}{j.componentId && <> · <Link to={`/daily-ui-lab/components/${j.componentId}`}>mở component</Link></>}</td>
+                  <td>{j.ideaTitle ?? j.prompt}{j.componentId && <> · <Link to={`/components/${j.componentId}`}>mở component</Link></>}</td>
                   <td>{j.model}</td>
                   <td><span className={`badge job-${j.status}`}>{JOB_LABEL[j.status]}</span>{j.errorMessage && <div className="error">{j.errorMessage}</div>}</td>
                   <td className="muted">{j.validationSummary ?? '—'}</td>

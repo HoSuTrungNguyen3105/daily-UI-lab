@@ -2,15 +2,15 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useLabState } from '../lib/lab/store';
 
 const NAV = [
-  { to: '/daily-ui-lab', label: 'Khám phá', icon: '✦', end: true },
-  { to: '/daily-ui-lab/daily', label: 'Sáng tạo hằng ngày', icon: '☀' },
-  { to: '/daily-ui-lab/gallery', label: 'Thư viện component', icon: '▦' },
-  { to: '/daily-ui-lab/generator', label: 'AI Generator', icon: '✧' },
-  { to: '/daily-ui-lab/playground', label: 'Playground', icon: '▶' },
-  { to: '/daily-ui-lab/favorites', label: 'Yêu thích', icon: '♥' },
-  { to: '/daily-ui-lab/history', label: 'Lịch sử tạo', icon: '↺' },
-  { to: '/daily-ui-lab/automation', label: 'Tự động hóa', icon: '⚙' },
-  { to: '/daily-ui-lab/settings', label: 'Cài đặt', icon: '☰' },
+  { to: '/', label: 'Khám phá', icon: '✦', end: true },
+  { to: '/daily', label: 'Sáng tạo hằng ngày', icon: '☀' },
+  { to: '/gallery', label: 'Thư viện component', icon: '▦' },
+  { to: '/generator', label: 'AI Generator', icon: '✧' },
+  { to: '/playground', label: 'Playground', icon: '▶' },
+  { to: '/favorites', label: 'Yêu thích', icon: '♥' },
+  { to: '/history', label: 'Lịch sử tạo', icon: '↺' },
+  { to: '/automation', label: 'Tự động hóa', icon: '⚙' },
+  { to: '/settings', label: 'Cài đặt', icon: '☰' },
 ];
 
 export function Layout() {
