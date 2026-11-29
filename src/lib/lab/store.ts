@@ -6,7 +6,7 @@ export const DEFAULT_PROVIDERS: Record<ProviderId, { enabled: boolean; apiKey: s
   openai: { enabled: false, apiKey: '', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   groq: { enabled: false, apiKey: '', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   ollama: { enabled: false, apiKey: '', baseUrl: 'http://localhost:11434', model: 'llama3.1' },
-  sakana: { enabled: false, apiKey: '', baseUrl: 'https://api.sakana.ai/v1', model: '' },
+  sakana: { enabled: false, apiKey: '', baseUrl: 'https://api.sakana.ai/v1', model: 'sakana-namazu' },
 };
 
 function mergeSettings(raw: Partial<LabSettings> | undefined): LabSettings {
@@ -17,6 +17,7 @@ function mergeSettings(raw: Partial<LabSettings> | undefined): LabSettings {
       providers[id] = { ...DEFAULT_PROVIDERS[id], ...(raw.aiProviders?.[id] ?? {}) };
     });
   }
+  if (!providers.sakana.model) providers.sakana.model = DEFAULT_PROVIDERS.sakana.model; // model mặc định theo payload mẫu Sakana
   merged.aiProviders = providers;
   return merged;
 }
@@ -103,7 +104,9 @@ export function updateOutbox(id: string, patch: Partial<OutboxItem>) {
 }
 export function updateSettings(patch: Partial<LabSettings>) { state = { ...state, settings: { ...state.settings, ...patch } }; emit(); }
 export function updateProvider(id: ProviderId, patch: Partial<LabSettings['aiProviders'][ProviderId]>) {
-  state = { ...state, settings: { ...state.settings, aiProviders: { ...state.settings.aiProviders, [id]: { ...state.settings.aiProviders[id], ...patch } } } };
+  const next = { ...state.settings.aiProviders[id], ...patch };
+  if ('apiKey' in patch) next.keyUpdatedAt = patch.apiKey ? new Date().toISOString() : undefined;
+  state = { ...state, settings: { ...state.settings, aiProviders: { ...state.settings.aiProviders, [id]: next } } };
   emit();
 }
 
