@@ -36,7 +36,7 @@ export default function Daily() {
     <div className="page">
       <header className="page-head">
         <h1>Sáng tạo hằng ngày</h1>
-        <p className="muted">Component do pipeline tạo (AI Generator / tự động hóa) sinh ra và <strong>lưu ở client</strong> (chưa có backend). Luồng: Tạo → Kiểm tra → <strong>Chờ duyệt</strong> → Duyệt → Xuất bản → tự đẩy lên GitHub <strong>{s.settings.githubRepo}@{s.settings.githubBranch}</strong> qua n8n → deploy tự động.</p>
+        <p className="muted">Component do pipeline tạo (AI Generator / tự động hóa) sinh ra và <strong>lưu ở client</strong> (kiến trúc client-only, không có backend). Luồng: Tạo → Kiểm tra → <strong>Chờ duyệt</strong> → Duyệt → Xuất bản → tự đẩy lên GitHub <strong>{s.settings.githubRepo}@{s.settings.githubBranch}</strong> qua n8n → deploy tự động.</p>
       </header>
       {msg && <p className="notice notice--ok">{msg}</p>}
 

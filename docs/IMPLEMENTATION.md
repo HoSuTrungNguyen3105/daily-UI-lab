@@ -9,7 +9,7 @@ Repo khi nhận bàn giao **chỉ có frontend** (React 18 + TypeScript + Vite, 
 | Giữ & dùng lại | `vite.config.ts`, `tsconfig.json`, `Dockerfile`, `nginx.conf`, React/router/vitest trong `package.json` | Giữ nguyên hạ tầng build/deploy |
 | Thay thế | `src/App.tsx`, `src/main.tsx`, `src/components/Layout.tsx`, `src/styles.css`, `index.html`, `README.md`, `.env.example` | Viết lại theo Daily UI Lab |
 | Xóa (khái niệm cũ) | `src/pages/{Dashboard,Leads,Projects,ProjectDetail,Approvals,Workflows,Audit,Login}.tsx`, `src/components/{Protected,Badge}.tsx`, `src/lib/{auth,rbac,socket,api,types}.ts(x)`, `src/test/{protected.test.tsx,rbac.test.ts}` | Xóa khỏi repo trong PR này |
-| Thêm mới | `src/lib/lab/*`, `src/components/lab/ui.tsx`, `src/pages/lab/*`, `src/test/lab.test.ts`, `docs/BACKEND_API.md`, `n8n/daily-generation.workflow.json` | Toàn bộ tính năng Daily UI Lab |
+| Thêm mới | `src/lib/lab/*`, `src/components/lab/ui.tsx`, `src/pages/lab/*`, `src/test/lab.test.ts`, các workflow trong `n8n/` | Toàn bộ tính năng Daily UI Lab |
 | Dọn dependency | bỏ `axios`, `@tanstack/react-query`, `recharts`, `socket.io-client` | Không còn nơi dùng sau redesign; giảm bề mặt bảo trì |
 
 **Lưu ý bảo mật:** `.env.example` cũ chứa một khóa API dạng thật (đã xóa trong PR này). Chủ repo nên thu hồi/xoay khóa đó vì nó đã nằm trong lịch sử git.
@@ -30,9 +30,9 @@ Repo khi nhận bàn giao **chỉ có frontend** (React 18 + TypeScript + Vite, 
 | Phase | Trạng thái |
 |---|---|
 | 1 — Transformation (layout, Discover, Gallery, Detail, code viewer + copy) | ✅ Xong trong PR này |
-| 2 — Backend & DB | 📄 Đã chốt hợp đồng ở `docs/BACKEND_API.md` (FastAPI + MongoDB, đúng §8/§9). Repo gốc không có backend nên chưa có server để nối; frontend đã sẵn sàng chuyển sang API khi backend tồn tại, favorites/history hiện lưu cục bộ |
-| 3 — AI Generation | ✅ Pipeline chạy cục bộ (planner + chống trùng + validation) trong PR này; khi backend có mặt, cùng pipeline chạy bằng model AI thật qua endpoint `POST /api/v1/daily-ui/generate` |
-| 4 — n8n Automation | 📄 Workflow import-được ở `n8n/daily-generation.workflow.json` (Schedule → fetch → planner → chống trùng → generate → validate → save → notify, có nhánh lỗi + giới hạn thử lại). Trang Automation hiển thị trạng thái thật, không bịa kết nối |
+| 2 — Backend & DB | 🚫 **Đã loại bỏ** — chủ repo chốt không làm backend (2026-11-29): xoá client API + tài liệu hợp đồng FastAPI/MongoDB; dữ liệu ở client (localStorage), tự động hoá qua n8n (Google Doc → duyệt → GitHub main) |
+| 3 — AI Generation | ✅ Pipeline chạy ở client (planner + chống trùng + validation); AI thật gọi thẳng từ trình duyệt bằng key nhà cung cấp (OpenAI/Groq/Ollama/Sakana AI) nhập trong Cài đặt |
+| 4 — n8n Automation | ✅ 3 workflow import-được trong `n8n/`: lưu Google Doc khi AI tạo xong, đẩy GitHub main + deploy khi duyệt, và `nightly-idea-generator` sinh component ngẫu hứng 00:00 hằng đêm + báo Gmail. (Workflow `daily-generation` cũ — vốn gọi backend API — đã xoá cùng đợt bỏ backend.) Trang Automation hiển thị trạng thái thật, không bịa kết nối |
 | 5 — Quality | ✅ `npm test` + `npm run build` đạt trên bản PR (xem thân PR); các route đã khai báo đủ 10 route của §4 |
 
 ## 4. Cách chạy

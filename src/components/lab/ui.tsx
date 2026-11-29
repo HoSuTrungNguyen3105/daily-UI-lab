@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { copyText } from '../../lib/lab/api';
+import { copyText } from '../../lib/lab/helpers';
 import { ComponentPreview } from '../../lib/lab/previews';
 import { STATUS_LABEL, type UiComponent } from '../../lib/lab/types';
 

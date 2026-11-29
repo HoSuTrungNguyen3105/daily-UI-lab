@@ -3,7 +3,7 @@ import { validateComponentCode, type ValidationResult } from './validation';
 import { uid } from './store';
 
 // Local generation pipeline (docs/TASKS.md §5): Planner → Duplicate check →
-// Generator → Validation. The same pipeline shape is used by the backend/n8n
+// Generator → Validation. The n8n nightly workflow mirrors the same stages.
 // flow; locally it runs template-based generation and is labelled honestly
 // as "local-generator" in component metadata — it never claims to be an AI model.
 
