@@ -16,7 +16,7 @@ export default function Settings() {
     setModelBusy((v) => ({ ...v, [meta.id]: true }));
     setModelErr((v) => ({ ...v, [meta.id]: undefined }));
     try {
-      const list = await fetchProviderModels(meta, eff);
+      const list = await fetchProviderModels(meta, eff, st.n8nBaseUrl);
       setModelLists((v) => ({ ...v, [meta.id]: list }));
     } catch (e) {
       setModelErr((v) => ({ ...v, [meta.id]: e instanceof Error ? e.message : 'Tải danh sách model thất bại.' }));

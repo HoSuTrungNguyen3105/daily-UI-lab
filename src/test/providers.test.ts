@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVIDER_META, buildChatRequest, buildModelsRequest, parseComponentJson, parseModelsResponse, providerMeta } from '../lib/lab/providers';
+import { PROVIDER_META, buildChatRequest, buildModelsRequest, buildSakanaProxyPayload, parseComponentJson, parseModelsResponse, providerMeta, sakanaProxyUrl } from '../lib/lab/providers';
 import { DEFAULT_PROVIDERS, updateProvider } from '../lib/lab/store';
 
 const persistedGroq = () => JSON.parse(localStorage.getItem('dailyui.lab.v1') ?? '{}').settings.aiProviders.groq;
@@ -59,6 +59,13 @@ describe('AI providers', () => {
     expect(req.url).toBe('http://localhost:11434/api/tags');
     expect(req.headers.Authorization).toBeUndefined();
     expect(parseModelsResponse(providerMeta('ollama'), { models: [{ name: 'llama3.1' }, { name: 'qwen2.5' }] })).toEqual(['llama3.1', 'qwen2.5']);
+  });
+  it('Sakana đi qua cầu nối n8n: URL webhook đúng, payload chat/models đúng hình', () => {
+    expect(sakanaProxyUrl('https://desktop-pnqioet.tail3bc25f.ts.net/')).toBe('https://desktop-pnqioet.tail3bc25f.ts.net/webhook/daily-ui-lab-sakana');
+    const cfg = { ...DEFAULT_PROVIDERS.sakana, apiKey: 'sk-sakana-test' };
+    const chat = buildSakanaProxyPayload('chat', cfg, { messages: [{ role: 'user', content: 'hi' }], temperature: 0.7, max_tokens: 1024 });
+    expect(chat).toEqual({ mode: 'chat', apiKey: 'sk-sakana-test', model: 'sakana-namazu', messages: [{ role: 'user', content: 'hi' }], temperature: 0.7, max_tokens: 1024 });
+    expect(buildSakanaProxyPayload('models', cfg)).toEqual({ mode: 'models', apiKey: 'sk-sakana-test' });
   });
   it('Lưu key kiểu MindFlow: chỉ ghi metadata thời gian, xoá key thì metadata cũng mất', () => {
     updateProvider('groq', { apiKey: 'gsk_secret_value' });

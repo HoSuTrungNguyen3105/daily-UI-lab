@@ -14,6 +14,10 @@ Vào **Cài đặt → Khóa API — nhà cung cấp AI cho AI Generator** để
 - App gọi thẳng từ trình duyệt tới nhà cung cấp, yêu cầu model trả JSON component → chạy cùng bộ kiểm tra chất lượng (validation) như pipeline cục bộ → vào hàng **Chờ duyệt** → duyệt xong vẫn theo luồng Google Doc / GitHub / deploy như cũ.
 - Lỗi thường gặp được báo rõ trong app: key sai (401/403), sai model/Base URL (404), quá giới hạn (429), không kết nối được (mạng/CORS/Ollama chưa bật CORS).
 
+## Riêng Sakana: đi qua cầu nối n8n (CORS)
+
+`api.sakana.ai` không trả header CORS nên trình duyệt chặn mọi lời gọi trực tiếp (Network báo "CORS error"). Vì vậy riêng Sakana, app gọi qua workflow **Daily UI Lab — Sakana Proxy** trong n8n của chủ repo: webhook `POST {địa chỉ n8n}/webhook/daily-ui-lab-sakana` nhận `{ mode: "chat" | "models", apiKey, model, messages, temperature, max_tokens }`, n8n gọi `api.sakana.ai` phía server rồi trả nguyên kết quả về. Key chỉ đi qua n8n của chính chủ repo, không qua bên thứ ba. Điều kiện: máy nhà đang chạy n8n + workflow Sakana Proxy ở trạng thái Active.
+
 ## Chọn model
 
 Model **không nhập tay**: ở Cài đặt, bấm **Tải danh sách model** — app gọi thẳng API của nhà cung cấp (`GET /v1/models` với OpenAI/Groq/Sakana, `GET /api/tags` với Ollama) bằng key đã lưu và liệt kê các model tài khoản của bạn thật sự dùng được; bạn chỉ việc chọn trong danh sách. Model đang dùng mà không còn nằm trong danh sách tải về vẫn được giữ nguyên để không phá cấu hình cũ.
