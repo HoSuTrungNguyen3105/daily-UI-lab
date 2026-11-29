@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Daily UI Lab — AI-Powered Creative Component Studio. Mỗi ngày một component React mới: xem trước trực tiếp, xem mã nguồn và chép về dùng ngay." />
     <title>Daily UI Lab — AI Creative Component Studio</title>
+    <script>
+      // GitHub Pages SPA fallback: 404.html stores the deep path here, restore it before the router boots.
+      (function () {
+        var r = sessionStorage.getItem('spa-redirect');
+        if (r) {
+          sessionStorage.removeItem('spa-redirect');
+          if (r !== location.pathname + location.search + location.hash) history.replaceState(null, '', r);
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
   </head>

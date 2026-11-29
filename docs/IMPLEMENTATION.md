@@ -16,7 +16,7 @@ Repo khi nhận bàn giao **chỉ có frontend** (React 18 + TypeScript + Vite, 
 
 ## 2. Kiến trúc mới
 
-- Routing gốc: `/daily-ui-lab` + 9 mục điều hướng đúng §4.1 (Discover, Daily Creations, Gallery, AI Generator, Playground, Favorites, Generation History, Automation, Settings) và trang chi tiết `/daily-ui-lab/components/:id`.
+- Route trong app tính từ gốc basename: `/` (Discover) + 9 mục điều hướng đúng §4.1 (Daily Creations, Gallery, AI Generator, Playground, Favorites, Generation History, Automation, Settings) và trang chi tiết `/components/:id`. Trên GitHub Pages, basename `/daily-UI-lab/` (tên repo) được cộng tự động — URL đầy đủ dạng `hosutrungnguyen3105.github.io/daily-UI-lab/gallery`, chỉ một đoạn `daily-UI-lab`. F5 ở trang sâu: `public/404.html` lưu đường dẫn rồi trả về gốc, `index.html` khôi phục lại route trước khi router chạy (SPA fallback cho Pages).
 - `src/lib/lab/types.ts` — model đúng §8 (component, generation job, idea, favorite, automation log, 7 trạng thái xuất bản §7).
 - `src/lib/lab/catalog.ts` — thư viện khởi đầu: 9 component **thật, chạy được**, mã JSX/CSS trong trang chi tiết chính là mã của bản xem trước trực tiếp (`previews.tsx`).
 - `src/lib/lab/validation.ts` — kiểm tra xác định phía client (§6): cú pháp/ngoặc, export, mẫu nguy hiểm (eval, cookie, dangerouslySetInnerHTML…), CSS.
@@ -39,7 +39,7 @@ Repo khi nhận bàn giao **chỉ có frontend** (React 18 + TypeScript + Vite, 
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173/daily-ui-lab
+npm run dev     # http://localhost:5173/
 npm test
 npm run build
 ```

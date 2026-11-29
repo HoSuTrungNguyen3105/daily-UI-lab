@@ -14,20 +14,19 @@ import Settings from './pages/lab/Settings';
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/daily-ui-lab" replace />} />
       <Route element={<Layout />}>
-        <Route path="/daily-ui-lab" element={<Discover />} />
-        <Route path="/daily-ui-lab/daily" element={<Daily />} />
-        <Route path="/daily-ui-lab/gallery" element={<Gallery />} />
-        <Route path="/daily-ui-lab/components/:id" element={<Detail />} />
-        <Route path="/daily-ui-lab/generator" element={<Generator />} />
-        <Route path="/daily-ui-lab/playground" element={<Playground />} />
-        <Route path="/daily-ui-lab/favorites" element={<Favorites />} />
-        <Route path="/daily-ui-lab/history" element={<History />} />
-        <Route path="/daily-ui-lab/automation" element={<Automation />} />
-        <Route path="/daily-ui-lab/settings" element={<Settings />} />
+        <Route path="/" element={<Discover />} />
+        <Route path="/daily" element={<Daily />} />
+        <Route path="/gallery" element={<Gallery />} />
+        <Route path="/components/:id" element={<Detail />} />
+        <Route path="/generator" element={<Generator />} />
+        <Route path="/playground" element={<Playground />} />
+        <Route path="/favorites" element={<Favorites />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/automation" element={<Automation />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
-      <Route path="*" element={<Navigate to="/daily-ui-lab" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

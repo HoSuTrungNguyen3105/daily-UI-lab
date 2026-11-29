@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Daily UI Lab — đang chuyển hướng…</title>
+    <script>
+      // GitHub Pages has no SPA fallback: remember the requested deep path and
+      // bounce to the app root; index.html restores it via history.replaceState.
+      (function () {
+        var seg = location.pathname.split('/').filter(Boolean);
+        var base = seg.length ? '/' + seg[0] + '/' : '/';
+        sessionStorage.setItem('spa-redirect', location.pathname + location.search + location.hash);
+        location.replace(base);
+      })();
+    </script>
+  </head>
+  <body>Đang chuyển hướng về Daily UI Lab…</body>
+</html>

@@ -16,13 +16,13 @@ export default function Detail() {
   const [copied, setCopied] = useState('');
   const [full, setFull] = useState(false);
 
-  if (!c) return <div className="page"><EmptyState title="Không tìm thấy component">Component có thể đã bị xóa. <Link to="/daily-ui-lab/gallery">Quay lại thư viện</Link></EmptyState></div>;
+  if (!c) return <div className="page"><EmptyState title="Không tìm thấy component">Component có thể đã bị xóa. <Link to="/gallery">Quay lại thư viện</Link></EmptyState></div>;
   const isFav = s.favorites.includes(c.id);
   const flash = (k: string) => { setCopied(k); setTimeout(() => setCopied(''), 1500); };
 
   return (
     <div className="page">
-      <p className="muted"><Link to="/daily-ui-lab/gallery">← Thư viện</Link></p>
+      <p className="muted"><Link to="/gallery">← Thư viện</Link></p>
       <header className="detail-head">
         <div>
           <h1>{c.name}</h1>
@@ -84,7 +84,7 @@ export default function Detail() {
             <dt>Tags</dt><dd>{c.tags.join(', ') || '—'}</dd>
             <dt>Dependencies</dt><dd>{c.dependencies.join(', ') || 'Không có'}</dd>
           </dl>
-          <Link className="btn btn--ghost" to={`/daily-ui-lab/playground?id=${c.id}`}>Mở trong Playground →</Link>
+          <Link className="btn btn--ghost" to={`/playground?id=${c.id}`}>Mở trong Playground →</Link>
         </aside>
       </section>
     </div>

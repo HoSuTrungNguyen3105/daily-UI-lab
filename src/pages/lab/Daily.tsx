@@ -47,7 +47,7 @@ export default function Daily() {
             {pending.map((c) => (
               <article key={c.id} className="review-item">
                 <div className="review-item__info">
-                  <Link to={`/daily-ui-lab/components/${c.id}`}><strong>{c.name}</strong></Link>
+                  <Link to={`/components/${c.id}`}><strong>{c.name}</strong></Link>
                   <span className="muted">{c.description}</span>
                   <span className="muted">{c.category} · {c.generatedBy} · {new Date(c.createdAt).toLocaleString('vi-VN')}</span>
                 </div>
@@ -67,7 +67,7 @@ export default function Daily() {
           <div className="review-list">
             {generated.filter((c) => c.status === 'approved').map((c) => (
               <article key={c.id} className="review-item">
-                <div className="review-item__info"><Link to={`/daily-ui-lab/components/${c.id}`}><strong>{c.name}</strong></Link><span className="muted">{c.category}</span></div>
+                <div className="review-item__info"><Link to={`/components/${c.id}`}><strong>{c.name}</strong></Link><span className="muted">{c.category}</span></div>
                 <div className="review-item__actions">
                   <button className="btn" onClick={() => void publish(c.id)}>Xuất bản & đẩy GitHub</button>
                   <button className="btn btn--ghost" onClick={() => removeGenerated(c.id)}>Xóa</button>
@@ -79,7 +79,7 @@ export default function Daily() {
       )}
 
       <section>
-        <div className="section-head"><h2>Đã xuất bản từ pipeline ({published.length})</h2><Link to="/daily-ui-lab/gallery">Xem trong thư viện →</Link></div>
+        <div className="section-head"><h2>Đã xuất bản từ pipeline ({published.length})</h2><Link to="/gallery">Xem trong thư viện →</Link></div>
         {published.length === 0 ? <EmptyState title="Chưa có component nào từ pipeline được xuất bản" /> : (
           <div className="grid">{published.map((c) => <ComponentCard key={c.id} c={c} isFavorite={s.favorites.includes(c.id)} onToggleFavorite={toggleFav} />)}</div>
         )}

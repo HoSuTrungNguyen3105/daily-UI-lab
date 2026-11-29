@@ -90,7 +90,7 @@ export default function Generator() {
         <h1>AI Generator</h1>
         <p className="muted">Mô tả component bạn muốn, hoặc để trống để hệ thống tự chọn ý tưởng mới chưa từng có trong thư viện. Pipeline: Lên ý tưởng → Kiểm tra trùng → Tạo mã → Kiểm tra chất lượng → Lưu bản nháp chờ duyệt.</p>
         {provider === 'local' && <p className="notice">Đang dùng bộ tạo cục bộ trên trình duyệt (model: <strong>{s.settings.model}</strong>) — chọn nhà cung cấp AI bên dưới (đã nhập key ở Cài đặt) để tạo bằng AI thật.</p>}
-        {provider !== 'local' && <p className="notice">Sẽ tạo bằng <strong>{providerMeta(provider).name} · {s.settings.aiProviders[provider].model || '(chưa đặt model)'}</strong> qua key của bạn trong Cài đặt.{!isProviderReady(s.settings.aiProviders[provider], providerMeta(provider)) && <> Nhà cung cấp này <strong>chưa sẵn sàng</strong> — vào <Link to="/daily-ui-lab/settings">Cài đặt</Link> bật lên và nhập key + model.</>}</p>}
+        {provider !== 'local' && <p className="notice">Sẽ tạo bằng <strong>{providerMeta(provider).name} · {s.settings.aiProviders[provider].model || '(chưa đặt model)'}</strong> qua key của bạn trong Cài đặt.{!isProviderReady(s.settings.aiProviders[provider], providerMeta(provider)) && <> Nhà cung cấp này <strong>chưa sẵn sàng</strong> — vào <Link to="/settings">Cài đặt</Link> bật lên và nhập key + model.</>}</p>}
       </header>
 
       <form className="gen-form" onSubmit={(e) => { e.preventDefault(); run(prompt); }}>
@@ -121,9 +121,9 @@ export default function Generator() {
             <ul>{result.v.checks.map((ch) => <li key={ch.name} className={ch.pass ? 'pass' : 'fail'}>{ch.pass ? '✓' : '✗'} {ch.name} — <span className="muted">{ch.detail}</span></li>)}</ul>
           </div>
           <div className="gen-result__actions">
-            <Link className="btn" to={`/daily-ui-lab/components/${result.c.id}`}>Mở trang chi tiết</Link>
+            <Link className="btn" to={`/components/${result.c.id}`}>Mở trang chi tiết</Link>
             <button className="btn btn--ghost" onClick={() => run(prompt)}>Tạo lại / biến thể khác</button>
-            <Link className="btn btn--ghost" to="/daily-ui-lab/daily">Tới hàng chờ duyệt</Link>
+            <Link className="btn btn--ghost" to="/daily">Tới hàng chờ duyệt</Link>
           </div>
           <CodeBlock title="JSX" language="jsx" code={result.c.jsxCode} />
           <CodeBlock title="CSS" language="css" code={result.c.cssCode} />
