@@ -75,7 +75,7 @@ export default function Generator() {
     if (provider !== 'local') { void runRemote(text, provider); return; }
     const jobId = uid('gen');
     addJob({ id: jobId, generationType: 'manual', prompt: text || '(tạo tự do — AI tự chọn ý tưởng)', status: 'running', model: s.settings.model, startedAt: new Date().toISOString() });
-    // Local pipeline runs the same stages as the backend flow: plan → dedupe → generate → validate.
+    // Local pipeline stages: plan → dedupe → generate → validate.
     setTimeout(async () => {
       const existing = [...allComponents(s).map((c) => c.name), ...s.ideas.map((i) => i.title)];
       const { component, validation, idea } = generateFromPrompt(text, existing, s.settings.model);

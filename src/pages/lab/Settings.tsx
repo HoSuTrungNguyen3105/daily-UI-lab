@@ -13,7 +13,7 @@ export default function Settings() {
 
       <section className="panel">
         <h2>Khóa API — nhà cung cấp AI cho AI Generator</h2>
-        <p className="muted">Nhập key của từng nhà cung cấp bạn có. Key <strong>chỉ lưu trong trình duyệt này</strong> (localStorage) và chỉ được gửi thẳng tới nhà cung cấp khi bạn bấm Tạo ở AI Generator — không qua backend, không lên GitHub/n8n. Đừng dán key vào chat hay commit lên repo.</p>
+        <p className="muted">Nhập key của từng nhà cung cấp bạn có. Key <strong>chỉ lưu trong trình duyệt này</strong> (localStorage) và chỉ được gửi thẳng tới nhà cung cấp khi bạn bấm Tạo ở AI Generator — không qua máy chủ trung gian, không lên GitHub/n8n. Đừng dán key vào chat hay commit lên repo.</p>
         {PROVIDER_META.map((meta) => {
           const cfg = st.aiProviders[meta.id];
           const ready = isProviderReady(cfg, meta);
@@ -49,14 +49,6 @@ export default function Settings() {
             {PROVIDER_META.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
-      </section>
-
-      <section className="panel">
-        <h2>Kết nối backend</h2>
-        <label className="field">API base URL (để trống = chạy cục bộ, chưa kết nối)
-          <input type="url" placeholder="https://api.example.com" value={st.apiBaseUrl} onChange={(e) => updateSettings({ apiBaseUrl: e.target.value.trim() })} />
-        </label>
-        <p className="muted">Khi có địa chỉ, ứng dụng gọi các endpoint <code>/api/v1/daily-ui/*</code> theo tài liệu <code>docs/BACKEND_API.md</code>. Khóa API và thông tin đăng nhập n8n chỉ nằm ở backend — không bao giờ để ở frontend.</p>
       </section>
 
       <section className="panel">
@@ -100,7 +92,7 @@ export default function Settings() {
 
       <section className="panel">
         <h2>Dữ liệu cục bộ</h2>
-        <p className="muted">Hiện có {s.generated.length} component đã tạo, {s.favorites.length} yêu thích, {s.jobs.length} lượt tạo trong lịch sử (lưu ở localStorage khóa <code>dailyui.lab.v1</code>). Khi backend được kết nối, dữ liệu này sẽ đồng bộ lên MongoDB qua API.</p>
+        <p className="muted">Hiện có {s.generated.length} component đã tạo, {s.favorites.length} yêu thích, {s.jobs.length} lượt tạo trong lịch sử (lưu ở localStorage khóa <code>dailyui.lab.v1</code>). App không có backend: dữ liệu chỉ nằm ở trình duyệt này; khâu chia sẻ/duyệt/xuất bản đi qua n8n (Google Doc → duyệt → GitHub main).</p>
       </section>
     </div>
   );

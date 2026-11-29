@@ -33,7 +33,7 @@ export function Layout() {
         </nav>
         <div className="sidebar__foot">
           <p>{s.settings.dailyEnabled ? `Tạo tự động: bật · ${s.settings.schedule} hằng ngày` : 'Tạo tự động: đang tắt'}</p>
-          <p className="muted">{s.settings.apiBaseUrl ? 'Backend: đã cấu hình địa chỉ' : 'Backend: chưa kết nối — dữ liệu cục bộ'}</p>
+          <p className="muted">Client-only · n8n lo Google Doc & GitHub</p>
         </div>
       </aside>
       <main className="main"><Outlet /></main>

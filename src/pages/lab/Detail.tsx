@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CodeBlock, EmptyState, FavoriteButton, StatusBadge } from '../../components/lab/ui';
-import { aiPromptFor, copyText } from '../../lib/lab/api';
+import { aiPromptFor, copyText } from '../../lib/lab/helpers';
 import { ComponentPreview } from '../../lib/lab/previews';
 import { findComponent, useLabState, useToggleFavorite } from '../../lib/lab/store';
 

@@ -3,7 +3,7 @@
 Luồng do chủ repo chốt ngày 2026-11-28:
 
 ```
-App (client, chưa có backend — component lưu ở localStorage)
+App (client-only, không có backend — component lưu ở localStorage)
   │  AI tạo xong component
   ├─ POST webhook ─► n8n #1 ─► ghi vào Google Doc
   │  Chủ repo bấm Duyệt/Xuất bản
@@ -106,5 +106,5 @@ jobs:
 
 ## Giới hạn trung thực
 
-- "AI tạo" trong app hiện là bộ tạo cục bộ (ghi rõ `local-generator`) vì chưa có backend AI — khi backend được tạo, chỉ cần trỏ Generator sang API, luồng Doc/GitHub giữ nguyên.
+- "AI tạo" trong app: bộ tạo cục bộ (`local-generator`) hoặc AI thật bằng key nhà cung cấp nhập trong Cài đặt (xem `docs/AI_PROVIDERS.md`) — cả hai đều chảy tiếp vào luồng Doc/GitHub như nhau. App không có backend.
 - Kiểm tra kết nối n8n trong app là kiểm tra mức "tới được instance", không kiểm tra credential bên trong workflow.

@@ -1,6 +1,6 @@
 // Deterministic client-side validation for generated code (docs/TASKS.md §6).
 // This is the browser-side subset: syntax balance, forbidden patterns, CSS sanity.
-// Full compile/render validation runs in the isolated preview + backend pipeline.
+// Full compile/render validation runs in the isolated preview sandbox.
 export interface ValidationCheck { name: string; pass: boolean; detail: string }
 export interface ValidationResult { ok: boolean; checks: ValidationCheck[]; summary: string }
 

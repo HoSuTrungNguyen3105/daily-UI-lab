@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { EmptyState } from '../../components/lab/ui';
-import { fetchAutomationStatus, triggerRemoteGeneration, type AutomationStatus } from '../../lib/lab/api';
 import { retryOutbox } from '../../lib/lab/flows';
 import { generateFromIdea, ideaRecord, planIdea } from '../../lib/lab/generator';
 import { checkN8n, webhookUrl, WEBHOOK_APPROVE, WEBHOOK_SAVE_DOC } from '../../lib/lab/integrations';
@@ -8,7 +7,7 @@ import { addAutomationLog, addGenerated, addIdea, addJob, allComponents, updateS
 
 export default function Automation() {
   const s = useLabState();
-  const [status, setStatus] = useState<AutomationStatus | null>(null);
+  const [n8nStatus, setN8nStatus] = useState<{ ok: boolean; detail: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -19,60 +18,37 @@ export default function Automation() {
 
   const check = async () => {
     setChecking(true);
-    const st = await fetchAutomationStatus(s.settings.apiBaseUrl);
-    setStatus(st); setChecking(false);
-    addAutomationLog({ id: uid('log'), status: st.connected ? 'success' : 'info', message: `Kiểm tra kết nối: ${st.detail}`, startedAt: new Date().toISOString() });
+    const r = await checkN8n(s.settings);
+    setN8nStatus(r); setChecking(false);
+    addAutomationLog({ id: uid('log'), status: r.ok ? 'success' : 'failed', message: `Kiểm tra n8n: ${r.detail}`, startedAt: new Date().toISOString() });
   };
-  useEffect(() => { void check(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.settings.apiBaseUrl]);
 
   const trigger = async () => {
-    if (s.settings.apiBaseUrl) {
-      const r = await triggerRemoteGeneration(s.settings.apiBaseUrl);
-      addAutomationLog({ id: uid('log'), status: r.ok ? 'success' : 'failed', message: `Kích hoạt từ xa: ${r.detail}`, startedAt: new Date().toISOString() });
-      setMsg(r.detail);
-      return;
-    }
-    // No backend configured: run the daily pipeline locally, labelled honestly.
+    // Client-only architecture: run the daily pipeline right here in the browser.
     const jobId = uid('gen');
-    addJob({ id: jobId, generationType: 'automation', prompt: 'Tạo hằng ngày (kích hoạt thủ công, chạy cục bộ)', status: 'running', model: s.settings.model, startedAt: new Date().toISOString() });
+    addJob({ id: jobId, generationType: 'automation', prompt: 'Tạo hằng ngày (kích hoạt thủ công)', status: 'running', model: s.settings.model, startedAt: new Date().toISOString() });
     const existing = [...allComponents(s).map((c) => c.name), ...s.ideas.map((i) => i.title)];
     const idea = planIdea(existing);
     const { component, validation } = generateFromIdea(idea, 'daily', s.settings.model);
     addIdea(ideaRecord(idea, 'used'));
     const final = s.settings.autoPublish && validation.ok ? { ...component, status: 'published' as const, publishedAt: new Date().toISOString() } : component;
     addGenerated(final);
-    addAutomationLog({ id: uid('log'), generationId: jobId, status: validation.ok ? 'success' : 'failed', message: `Chạy cục bộ: tạo “${component.name}” — ${validation.summary}`, startedAt: new Date().toISOString(), completedAt: new Date().toISOString() });
-    setMsg(validation.ok ? `Đã tạo “${component.name}” bằng pipeline cục bộ (chưa qua n8n vì backend chưa kết nối).` : `Lượt tạo thất bại: ${validation.summary}`);
+    addAutomationLog({ id: uid('log'), generationId: jobId, status: validation.ok ? 'success' : 'failed', message: `Tạo thủ công: “${component.name}” — ${validation.summary}`, startedAt: new Date().toISOString(), completedAt: new Date().toISOString() });
+    setMsg(validation.ok ? `Đã tạo “${component.name}” — đang chờ duyệt ở mục Sáng tạo hằng ngày.` : `Lượt tạo thất bại: ${validation.summary}`);
   };
 
   return (
     <div className="page">
       <header className="page-head">
         <h1>Trung tâm tự động hóa</h1>
-        <p className="muted">Quản lý workflow n8n tạo component mỗi ngày: Schedule → Lên ý tưởng → Chống trùng → Tạo mã → Kiểm tra → Lưu → Thông báo. Trang này chỉ hiển thị số liệu thật lấy từ backend hoặc từ các lượt chạy cục bộ đã ghi log.</p>
+        <p className="muted">Kiến trúc client-only — <strong>không có backend</strong>. n8n là khâu tự động duy nhất: AI tạo component → n8n lưu vào <strong>Google Doc</strong> → bạn duyệt trong app → n8n đẩy thẳng lên <strong>GitHub main</strong> và kích hoạt deploy. Trang này chỉ hiển thị số liệu thật từ các lượt chạy đã ghi log.</p>
       </header>
 
       <section className="panel">
-        <h2>Kết nối n8n / backend</h2>
-        {checking && !status ? <p className="muted">Đang kiểm tra…</p> : status && (
-          <>
-            <p><span className={`badge ${status.connected ? 'job-succeeded' : 'job-failed'}`}>{status.connected ? 'Đã kết nối' : 'Chưa kết nối'}</span></p>
-            <p className="muted">{status.detail}</p>
-            {status.connected && (
-              <dl className="auto-dl">
-                <dt>Trạng thái workflow</dt><dd>{status.workflowStatus ?? '—'}</dd>
-                <dt>Lượt chạy gần nhất</dt><dd>{status.lastExecution ?? '—'}</dd>
-                <dt>Lượt chạy kế tiếp</dt><dd>{status.nextExecution ?? '—'}</dd>
-              </dl>
-            )}
-            <button className="btn btn--ghost" onClick={check} disabled={checking}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>
-          </>
-        )}
-      </section>
-
-      <section className="panel">
         <h2>n8n của bạn — Google Doc & GitHub</h2>
-        <p>Địa chỉ n8n: <a href={s.settings.n8nBaseUrl} target="_blank" rel="noreferrer">{s.settings.n8nBaseUrl}</a></p>
+        <p>Địa chỉ n8n: <a href={s.settings.n8nBaseUrl} target="_blank" rel="noreferrer">{s.settings.n8nBaseUrl}</a>
+          {n8nStatus && <> · <span className={`badge ${n8nStatus.ok ? 'job-succeeded' : 'job-failed'}`}>{n8nStatus.ok ? 'Đã kết nối' : 'Chưa kết nối'}</span> <span className="muted">{n8nStatus.detail}</span></>}
+        </p>
         <p className="muted">Hai webhook mà app gọi (import từ thư mục <code>n8n/</code> trong repo rồi Active lên):</p>
         <ul className="muted">
           <li>Lưu Google Doc khi AI tạo xong: <code>{webhookUrl(s.settings, WEBHOOK_SAVE_DOC)}</code></li>
@@ -82,7 +58,7 @@ export default function Automation() {
         <p className="muted">Google Doc đích: {s.settings.googleDocId ? <code>{s.settings.googleDocId}</code> : 'chưa nhập ID — vào Cài đặt để nhập, hoặc để trống thì workflow n8n sẽ tự tạo Doc mới cho mỗi component.'}<br />
         GitHub đích: <code>{s.settings.githubRepo}@{s.settings.githubBranch}</code> · Tự đẩy khi duyệt: {s.settings.autoPushOnApprove ? 'bật' : 'tắt'}</p>
         <div className="gen-form__actions">
-          <button className="btn btn--ghost" onClick={async () => { const r = await checkN8n(s.settings); setMsg(r.detail); addAutomationLog({ id: uid('log'), status: r.ok ? 'success' : 'failed', message: `Kiểm tra n8n: ${r.detail}`, startedAt: new Date().toISOString() }); }}>Kiểm tra kết nối n8n</button>
+          <button className="btn btn--ghost" onClick={check} disabled={checking}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra kết nối n8n'}</button>
           <a className="btn btn--ghost" href={s.settings.n8nBaseUrl} target="_blank" rel="noreferrer">Mở n8n</a>
         </div>
       </section>
@@ -110,7 +86,7 @@ export default function Automation() {
         <h2>Cấu hình tạo hằng ngày</h2>
         <label className="switch-row">
           <input type="checkbox" checked={s.settings.dailyEnabled} onChange={(e) => updateSettings({ dailyEnabled: e.target.checked })} />
-          Bật tạo component tự động mỗi ngày {s.settings.apiBaseUrl ? '(áp dụng trên workflow n8n khi backend đồng bộ cài đặt)' : '(lưu cài đặt tại đây; có hiệu lực khi workflow n8n được kết nối)'}
+          Bật tạo component tự động mỗi ngày (do workflow <code>nightly-idea-generator</code> trong n8n chạy theo lịch của nó; ô này ghi lại lựa chọn của bạn trong app)
         </label>
         <label className="field">Giờ chạy hằng ngày
           <input type="time" value={s.settings.schedule} onChange={(e) => updateSettings({ schedule: e.target.value })} />

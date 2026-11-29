@@ -17,7 +17,7 @@ Nền tảng nơi AI sáng tạo một component UI mới mỗi ngày: khám ph�
 ## Chạy
 
 ```bash
-cp .env.example .env   # để trống VITE_DAILYUI_API_URL nếu chưa có backend
+cp .env.example .env   # chỉ còn biến n8n/base — app không có backend
 npm install
 npm run dev            # http://localhost:5173/daily-ui-lab
 npm test
@@ -26,8 +26,13 @@ npm run build
 
 Docker: `docker build -t daily-ui-lab .` (nginx phục vụ bản build; SPA fallback đã có sẵn trong `nginx.conf`).
 
-## Backend & n8n
+## Kiến trúc: client-only + n8n (không có backend)
 
-- Hợp đồng API FastAPI + MongoDB: `docs/BACKEND_API.md`. Khi backend sẵn sàng, đặt `VITE_DAILYUI_API_URL` (hoặc nhập trong trang Cài đặt) — frontend tự gọi `/api/v1/daily-ui/*`.
-- Workflow n8n tạo component hằng ngày: `n8n/daily-generation.workflow.json` (import vào n8n, gắn credential header-auth + biến `DAILYUI_API_BASE` rồi mới kích hoạt).
-- Khi chưa có backend, ứng dụng chạy hoàn toàn cục bộ: thư viện khởi đầu là các component thật trong repo, dữ liệu người dùng (yêu thích, bản đã tạo, lịch sử, cài đặt) lưu ở localStorage — giao diện ghi rõ trạng thái này, không giả lập kết nối.
+Chủ repo đã chốt **không làm backend** (2026-11-29, bản hợp đồng FastAPI + MongoDB cũ đã gỡ). Toàn bộ app chạy ở trình duyệt: thư viện component thật nằm trong repo, dữ liệu người dùng (yêu thích, bản đã tạo, lịch sử, cài đặt, key AI) lưu ở localStorage.
+
+Luồng tự động duy nhất đi qua **n8n**:
+- AI tạo component (bộ tạo cục bộ, hoặc AI thật bằng key OpenAI/Groq/Ollama/Sakana AI nhập trong Cài đặt) → app gọi webhook n8n **lưu vào Google Doc**.
+- Chủ repo **duyệt** trong app → app gọi webhook n8n **đẩy thẳng file lên nhánh `main`** của repo này → GitHub Actions chạy deploy lên Pages.
+- Mỗi đêm 00:00, workflow `nightly-idea-generator` trong n8n tự sinh 1–2 component ngẫu hứng, lưu Google Doc và gửi báo cáo về Gmail.
+
+Chi tiết nối n8n: `docs/INTEGRATIONS.md` · Key AI: `docs/AI_PROVIDERS.md`.

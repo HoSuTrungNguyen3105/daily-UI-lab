@@ -21,9 +21,8 @@ function mergeSettings(raw: Partial<LabSettings> | undefined): LabSettings {
   return merged;
 }
 
-// Local persistence layer. When a backend is configured (Settings → API base URL
-// or VITE_DAILYUI_API_URL) the API client in api.ts is used for remote data and
-// this store keeps only user-local state (favorites, drafts, history).
+// Local persistence layer — the app is client-only (no backend): all state
+// lives in this browser's localStorage; sharing/publishing goes through n8n.
 const KEY = 'dailyui.lab.v1';
 
 export interface LabState {
@@ -43,7 +42,6 @@ const DEFAULT_SETTINGS: LabSettings = {
   schedule: '07:00',
   autoPublish: false,
   model: 'local-generator',
-  apiBaseUrl: (import.meta.env.VITE_DAILYUI_API_URL as string | undefined) ?? '',
   n8nBaseUrl: (import.meta.env.VITE_N8N_URL as string | undefined) ?? DEFAULT_N8N_URL,
   googleDocId: '',
   githubRepo: 'HoSuTrungNguyen3105/daily-UI-lab',
