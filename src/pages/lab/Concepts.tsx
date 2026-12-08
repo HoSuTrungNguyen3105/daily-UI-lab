@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { copyText } from '../../lib/lab/helpers';
 import {
   CONCEPT_CATEGORIES, CONCEPTS, previewKind,
@@ -87,9 +88,13 @@ function ConceptCard({
 
 export default function Concepts() {
   const [framework, setFramework] = useState<FrameworkFilter>('all');
-  const [category, setCategory] = useState<string>('All');
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [category, setCategory] = useState<string>(() => {
+    const fromUrl = searchParams.get('category');
+    return fromUrl && CONCEPT_CATEGORIES.includes(fromUrl) ? fromUrl : 'All';
+  });
   const [shown, setShown] = useState(FIRST);
-  const [selected, setSelected] = useState<Concept | null>(null);
   const [notice, setNotice] = useState('');
   const [favorites, setFavorites] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
@@ -143,7 +148,7 @@ export default function Concepts() {
         <div className="cx-grid">
           {visible.map((c, i) => (
             <ConceptCard key={c.id} c={c} index={i} isFav={favorites.includes(c.id)}
-              onToggleFav={toggleFav} onOpen={setSelected} onCopy={copyConcept} />
+              onToggleFav={toggleFav} onOpen={(c) => navigate(`/concepts/${c.id}`)} onCopy={copyConcept} />
           ))}
         </div>
       )}
@@ -171,35 +176,6 @@ export default function Concepts() {
 
       {notice && <div className="cx-toast" role="status">{notice}</div>}
 
-      {selected && (
-        <div className="cx-modal" role="dialog" aria-modal="true" aria-label={selected.title}
-          onClick={() => setSelected(null)}>
-          <div className="cx-modal__box" onClick={(e) => e.stopPropagation()}>
-            <button className="cx-modal__close" aria-label="Đóng" onClick={() => setSelected(null)}>✕</button>
-            <ConceptPreview c={selected} index={CONCEPTS.indexOf(selected)} />
-            <h2>{selected.title}</h2>
-            <div className="cx-card__meta">
-              <span className="cx-card__cat">{selected.category}</span>
-              <span className="cx-chip">{selected.framework === 'react' ? 'React' : 'Native (HTML / CSS / JS)'}</span>
-              {selected.pass && <span className="cx-pass"><span className="cx-pass__logo">D</span>Lab Pass</span>}
-            </div>
-            {selected.pass ? (
-              <p className="cx-modal__note">Concept này thuộc gói <strong>Lab Pass</strong> trên trang gốc — bản clone chỉ hiện phần xem trước công khai, đúng như giao diện bên ngoài của mục trả phí.</p>
-            ) : (
-              <p className="cx-modal__note">Concept miễn phí — xem trước đầy đủ ở mức công khai như trang gốc.</p>
-            )}
-            <div className="cx-modal__actions">
-              <button className="cx-btn" onClick={() => copyConcept(selected)}>⧉ Chép tên concept</button>
-              <button className="cx-btn cx-btn--ghost" onClick={() => toggleFav(selected.id)}>
-                {favorites.includes(selected.id) ? '♥ Đã yêu thích' : '♡ Yêu thích'}
-              </button>
-              {selected.pass && (
-                <button className="cx-btn cx-btn--pass" onClick={() => flash('Bản clone giao diện — gói Lab Pass chưa mở bán.')}>Upgrade Now</button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

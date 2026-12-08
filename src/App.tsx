@@ -11,6 +11,7 @@ import History from './pages/lab/History';
 import Automation from './pages/lab/Automation';
 import Settings from './pages/lab/Settings';
 import Concepts from './pages/lab/Concepts';
+import ConceptDetail from './pages/lab/ConceptDetail';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/daily" element={<Daily />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/concepts" element={<Concepts />} />
+        <Route path="/concepts/:slug" element={<ConceptDetail />} />
         <Route path="/components/:id" element={<Detail />} />
         <Route path="/generator" element={<Generator />} />
         <Route path="/playground" element={<Playground />} />
