@@ -5,6 +5,7 @@ const NAV = [
   { to: '/', label: 'Khám phá', icon: '✦', end: true },
   { to: '/daily', label: 'Sáng tạo hằng ngày', icon: '☀' },
   { to: '/gallery', label: 'Thư viện component', icon: '▦' },
+  { to: '/concepts', label: 'Concepts', icon: '⬡' },
   { to: '/generator', label: 'AI Generator', icon: '✧' },
   { to: '/playground', label: 'Playground', icon: '▶' },
   { to: '/favorites', label: 'Yêu thích', icon: '♥' },
